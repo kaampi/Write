@@ -33,7 +33,7 @@ export function PrivateNotesIcon() {
 export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
   html: string;
   entityLabel: string;
-  onChange: (html: string) => void;
+  onChange: (html: string) => Promise<void>;
   onClose: () => void;
 }) {
   const { messages: m } = useLocale();
@@ -44,6 +44,14 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
   const initialHtml = useRef(html);
   const selection = useRef<Range | null>(null);
   const [active, setActive] = useState<string[]>([]);
+  const [saveError, setSaveError] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const timer = useRef<number | null>(null);
+  const pending = useRef<Promise<void>>(Promise.resolve());
+  const saved = useRef<string | null>(null);
+  const saveCallback = useRef(onChange);
+  saveCallback.current = onChange;
 
   function updateActive() {
     setActive(["bold", "italic", "insertUnorderedList", "insertOrderedList"].filter((name) => document.queryCommandState(name)));
@@ -55,6 +63,7 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
     const modal = dialog.current;
     modal?.showModal();
     root.innerHTML = sanitizePrivateNoteHtml(initialHtml.current);
+    saved.current = root.innerHTML;
     root.focus();
     function rememberSelection() {
       const current = window.getSelection();
@@ -65,16 +74,54 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
     }
     document.addEventListener("selectionchange", rememberSelection);
     return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
       document.removeEventListener("selectionchange", rememberSelection);
       modal?.close();
     };
   }, []);
 
+  function cancelTimer() {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  }
+
+  // Serialise saves so an older asynchronous write cannot overwrite a newer note.
+  function persistHtml(html: string): Promise<void> {
+    const job = pending.current.then(async () => {
+      if (saved.current === html) return;
+      await saveCallback.current(html);
+      saved.current = html;
+    });
+    pending.current = job.catch(() => { setSaveError(true); });
+    return job.then(() => { setSaveError(false); });
+  }
+
   function save() {
-    if (editor.current) onChange(sanitizePrivateNoteHtml(editor.current.innerHTML));
+    if (closingRef.current) return;
+    cancelTimer();
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      if (editor.current) void persistHtml(sanitizePrivateNoteHtml(editor.current.innerHTML)).catch(() => {});
+    }, 400);
+  }
+
+  async function closeAfterSave() {
+    if (closingRef.current || !editor.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    cancelTimer();
+    try {
+      await persistHtml(sanitizePrivateNoteHtml(editor.current.innerHTML));
+      onClose();
+    } catch {
+      setSaveError(true);
+      closingRef.current = false;
+      setClosing(false);
+    }
   }
 
   function command(name: string, value?: string) {
+    if (closingRef.current) return;
     editor.current?.focus();
     const current = window.getSelection();
     if (selection.current && editor.current?.contains(selection.current.commonAncestorContainer)) {
@@ -111,7 +158,7 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
           <h2 id={titleId}>{m.privateNotes.title}</h2>
           <p className="quiet private-notes-entity">{entityLabel}</p>
         </div>
-        <button type="button" className="text-button" aria-label={m.common.close} title={m.common.close} onClick={onClose}>×</button>
+        <button type="button" className="text-button" aria-label={m.common.close} title={m.common.close} disabled={closing} onClick={() => void closeAfterSave()}>×</button>
       </div>
       <p id={privacyId} className="quiet">{m.privateNotes.privacy}</p>
       <div className="private-notes-toolbar" role="group" aria-label={m.privateNotes.formatting}>
@@ -129,7 +176,7 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
         <button type="button" title={m.privateNotes.larger} aria-label={m.privateNotes.larger}
           onMouseDown={(event) => event.preventDefault()} onClick={() => resize(1)}>A+</button>
       </div>
-      <div ref={editor} className="private-notes-editor" contentEditable suppressContentEditableWarning
+      <div ref={editor} className="private-notes-editor" contentEditable={!closing} suppressContentEditableWarning
         role="textbox" aria-multiline="true" aria-label={m.privateNotes.title}
         data-placeholder={m.privateNotes.placeholder} onInput={save}
         onPaste={(event) => {
@@ -138,7 +185,8 @@ export function PrivateNotesEditor({ html, entityLabel, onChange, onClose }: {
           save();
         }}
         onDrop={(event) => event.preventDefault()} />
-      <small className="quiet">{m.privateNotes.autosave}</small>
+      {saveError ? <p role="alert">{m.privateNotes.saveError}</p> : null}
+      <small className="quiet">{closing ? m.privateNotes.saving : m.privateNotes.autosave}</small>
     </dialog>,
     document.body
   );

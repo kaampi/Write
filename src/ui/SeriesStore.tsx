@@ -322,10 +322,21 @@ export function SeriesStoreProvider({ children }: { children: React.ReactNode })
   );
 
   const setEntityPrivateNote = useCallback(
-    (entity_ref: string, html: string) => patchSeries((current) => ({
-      ...current, entity_private_notes: setPrivateNote(current.entity_private_notes, entity_ref, html)
-    })),
-    [patchSeries]
+    async (seriesId: string, entity_ref: string, html: string) => {
+      const current = seriesRef.current;
+      if (!current || current.id !== seriesId) throw new Error("Series changed");
+      const next = touchSeries(current, {
+        entity_private_notes: setPrivateNote(current.entity_private_notes, entity_ref, html)
+      });
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
+      seriesRef.current = next;
+      setSeries(next);
+      await persist(next);
+    },
+    [persist]
   );
 
   const addEntityPicture = useCallback(

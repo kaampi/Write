@@ -568,9 +568,10 @@ export function BiblePanel({
         key={`${book.id}:${noteRef}`}
         entityLabel={sections.flatMap((section) => section.entities).find((entity) => entity.entity_ref === noteRef)?.entity_label ?? noteRef}
         html={privateNoteFor(book.entity_private_notes, noteRef)}
-        onChange={(html) => { void patchBook((current) => current.id === book.id ? touch(current, {
-          entity_private_notes: setPrivateNote(current.entity_private_notes, noteRef, html)
-        }) : current); }}
+        onChange={(html) => patchBook((current) => {
+          if (current.id !== book.id) throw new Error("Manuscript changed");
+          return touch(current, { entity_private_notes: setPrivateNote(current.entity_private_notes, noteRef, html) });
+        }, true)}
         onClose={() => setNoteRef(null)}
       /> : null}
 
@@ -641,11 +642,10 @@ export function BiblePanel({
           key={openEntity.entity_ref}
           entity={openEntity}
           privateNote={privateNoteFor(book.entity_private_notes, openEntity.entity_ref)}
-          onPrivateNote={(html) => {
-            void patchBook((current) => touch(current, {
-              entity_private_notes: setPrivateNote(current.entity_private_notes, openEntity.entity_ref, html)
-            }));
-          }}
+          onPrivateNote={(html) => patchBook((current) => {
+            if (current.id !== book.id) throw new Error("Manuscript changed");
+            return touch(current, { entity_private_notes: setPrivateNote(current.entity_private_notes, openEntity.entity_ref, html) });
+          }, true)}
           kind={openSection.kind}
           hidden={entityIsHidden(book.hidden_entities, openEntity.entity_ref)}
           profile={profileFor(book.profiles, openEntity.entity_ref)}
@@ -1325,7 +1325,7 @@ function EntityOverlay({
 }: {
   entity: BibleEntityGroup;
   privateNote: string;
-  onPrivateNote: (html: string) => void;
+  onPrivateNote: (html: string) => Promise<void>;
   kind: BibleKind;
   hidden: boolean;
   profile: CharacterProfile;

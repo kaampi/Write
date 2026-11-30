@@ -2606,6 +2606,8 @@ export const en = {
     privacy: "Only for you — never used by AI.",
     placeholder: "Things you want to remember about this entity…",
     autosave: "Changes are saved automatically.",
+    saving: "Saving notes…",
+    saveError: "Could not save your notes. Your text is still here. Click X to retry.",
     formatting: "Text formatting",
     bold: "Bold",
     italic: "Italic",

@@ -2593,6 +2593,8 @@ export const nb: Messages = {
     privacy: "Bare for deg – brukes aldri av KI.",
     placeholder: "Ting du vil huske om denne entiteten…",
     autosave: "Endringer lagres automatisk.",
+    saving: "Lagrer notater…",
+    saveError: "Kunne ikke lagre notatet. Teksten er fortsatt her. Klikk på X for å prøve igjen.",
     formatting: "Tekstformatering",
     bold: "Fet skrift",
     italic: "Kursiv",

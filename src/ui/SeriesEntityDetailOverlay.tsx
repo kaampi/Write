@@ -46,7 +46,7 @@ export function SeriesEntityDetailOverlay({ entityRef, entityLabel, onClose }: {
       onEscape={() => { if (!notesOpen) onClose(); }}
       actions={<PrivateNotesButton buttonRef={notesButtonRef} hasNote={Boolean(privateNote)} open={notesOpen} onClick={() => setNotesOpen((open) => !open)} />}>
       {notesOpen ? <PrivateNotesEditor key={entityRef} entityLabel={entityLabel} html={privateNote}
-        onChange={(html) => setEntityPrivateNote(entityRef, html)} onClose={closeNotes} /> : null}
+        onChange={(html) => setEntityPrivateNote(series.id, entityRef, html)} onClose={closeNotes} /> : null}
       <div className="series-entity-detail">
         <section className="series-entity-detail-main">
           <section className="bible-pictures">

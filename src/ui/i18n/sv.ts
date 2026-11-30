@@ -2593,6 +2593,8 @@ export const sv: Messages = {
     privacy: "Bara för dig – används aldrig av AI.",
     placeholder: "Sådant du vill komma ihåg om den här entiteten…",
     autosave: "Ändringar sparas automatiskt.",
+    saving: "Sparar anteckningar…",
+    saveError: "Anteckningen kunde inte sparas. Texten finns kvar. Klicka på X för att försöka igen.",
     formatting: "Textformatering",
     bold: "Fetstil",
     italic: "Kursiv",

@@ -37,7 +37,7 @@ export type SeriesStoreValue = {
   extractSynopsis: () => Promise<void>;
   /** The entity's history page for the entity detail view — debounced save, same pattern as `setSynopsis`. */
   setEntityHistory: (entity_ref: string, history: string) => void;
-  setEntityPrivateNote: (entity_ref: string, html: string) => void;
+  setEntityPrivateNote: (seriesId: string, entity_ref: string, html: string) => Promise<void>;
   addEntityPicture: (entity_ref: string, file: File) => Promise<void>;
   removeEntityPicture: (entity_ref: string, index: number) => Promise<void>;
   /** Runs the entity's history page through the extractor, same mechanism as `extractSynopsis`. */

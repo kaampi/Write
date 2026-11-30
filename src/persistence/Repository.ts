@@ -48,6 +48,21 @@ export function asPromise<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/** A successful put request is not yet a committed IndexedDB transaction. */
+export function writeRecord(db: IDBDatabase, store: string, value: unknown): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB write aborted"));
+    try {
+      tx.objectStore(store).put(value);
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
+}
+
 export function openStorybookDb(factory: IDBFactory = globalThis.indexedDB): Promise<IDBDatabase> {
   return openDb(factory);
 }
@@ -90,8 +105,8 @@ export class BookRepository {
   async save(book: Book): Promise<void> {
     const parsed = parseBook(book);
     const db = await this.db();
-    await asPromise(db.transaction(STORE, "readwrite").objectStore(STORE).put(parsed));
-    db.close();
+    try { await writeRecord(db, STORE, parsed); }
+    finally { db.close(); }
     try { await this.coreSync?.enqueueSave(parsed); }
     catch (error) { try { this.onSyncQueueError?.(error); } catch { /* local save remains authoritative */ } }
   }

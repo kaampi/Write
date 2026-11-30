@@ -397,14 +397,21 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
   }, [flushSave]);
 
   const patchBook = useCallback(
-    async (mutate: (current: Book) => Book) => {
+    async (mutate: (current: Book) => Book, immediate = false) => {
       const current = bookRef.current;
-      if (!current) return;
+      if (!current) {
+        if (immediate) throw new Error("No manuscript is open");
+        return;
+      }
       const mutated = mutate(current);
-      if (mutated === current) return;
+      if (mutated === current && !immediate) return;
       const next = touch(mutated, {
         title: mutated.title.trim() || "Untitled manuscript"
       });
+      if (immediate) {
+        await flushSave(next);
+        return;
+      }
       bookRef.current = next;
       setBook(next);
       if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
@@ -413,7 +420,7 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
         saveTimer.current = null;
       }, 400);
     },
-    [persist]
+    [persist, flushSave]
   );
 
   /**

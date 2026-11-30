@@ -1,5 +1,5 @@
 import { parseSeries, summarizeSeries, type Series, type SeriesSummary } from "@core/SeriesSchema";
-import { openStorybookDb, asPromise, SERIES_STORE as STORE } from "./Repository";
+import { openStorybookDb, asPromise, writeRecord, SERIES_STORE as STORE } from "./Repository";
 
 export class SeriesNotFoundError extends Error {
   constructor(id: string) {
@@ -64,8 +64,8 @@ export class SeriesRepository {
   async save(series: Series): Promise<void> {
     const parsed = parseSeries(series);
     const db = await this.db();
-    await asPromise(db.transaction(STORE, "readwrite").objectStore(STORE).put(parsed));
-    db.close();
+    try { await writeRecord(db, STORE, parsed); }
+    finally { db.close(); }
   }
 
   async delete(id: string): Promise<void> {
