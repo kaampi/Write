@@ -4,6 +4,7 @@ import { NarrativeFactSchema } from "./NarrativeFact";
 import { BrainstormNoteSchema } from "./BookSchema";
 import { ensureBrainstormNotes } from "./brainstormNotes";
 import { EntityMediaSchema } from "./entityMedia";
+import { EntityPrivateNoteSchema } from "./entityPrivateNotes";
 
 /**
  * A series entity's own wiki-style page — long-form prose, written as
@@ -45,6 +46,8 @@ export const SeriesSchema = z.object({
   entity_notes: z.array(SeriesEntityNoteSchema).default([]),
   /** Reference images per entity — same shape and rules as a book's own `media`: visual only, never fed to Draft. */
   media: z.array(EntityMediaSchema).default([]),
+  /** Author-only notes; never sent to AI or extraction. */
+  entity_private_notes: z.array(EntityPrivateNoteSchema).default([]),
   /**
    * The series' own book ids, in author-set story-time order — not
    * publish/creation order (a prequel can come first here even though it
@@ -87,6 +90,7 @@ export function createSeries(title: string): Series {
     facts: [],
     entity_notes: [],
     media: [],
+    entity_private_notes: [],
     book_order: [],
     created_at: timestamp,
     updated_at: timestamp

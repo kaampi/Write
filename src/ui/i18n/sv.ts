@@ -2587,6 +2587,20 @@ export const sv: Messages = {
       present: "Nutid"
     }
   },
+  privateNotes: {
+    title: "Egna anteckningar",
+    hasNote: "Egna anteckningar (innehåller en anteckning)",
+    privacy: "Bara för dig – används aldrig av AI.",
+    placeholder: "Sådant du vill komma ihåg om den här entiteten…",
+    autosave: "Ändringar sparas automatiskt.",
+    formatting: "Textformatering",
+    bold: "Fetstil",
+    italic: "Kursiv",
+    bullets: "Punktlista",
+    numbering: "Numrerad lista",
+    smaller: "Minska textstorlek",
+    larger: "Öka textstorlek"
+  },
   bible: {
     title: "Story Bible",
     search: "Sök i Story Bible",

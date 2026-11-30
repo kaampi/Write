@@ -5,6 +5,7 @@ import { EventProfileSchema } from "./eventProfile";
 import { EntityKindSchema } from "./bibleGroups";
 import { EntityMediaSchema, EntityPictureSchema } from "./entityMedia";
 import { EntityTrackingSchema } from "./entityTracking";
+import { EntityPrivateNoteSchema } from "./entityPrivateNotes";
 import { ILLUSTRATION_ORIENTATIONS } from "./illustrationStyle";
 import { PUBLISH_FONT_IDS } from "./publishFonts";
 import { newId, nowIso, slugify } from "./ids";
@@ -519,6 +520,8 @@ export const BookSchema = z.object({
    * Writing prompts never read this.
    */
   media: z.array(EntityMediaSchema).default([]),
+  /** Author-only notes, excluded from AI context and publication exports. */
+  entity_private_notes: z.array(EntityPrivateNoteSchema).default([]),
   /**
    * Character card fields (pronoun, age, looks, personality, tags).
    * Missing on older saves — default keeps IndexedDB loadable.
@@ -696,6 +699,7 @@ export function createBook(title: string): Book {
     chapters: [chapter],
     facts: [],
     media: [],
+    entity_private_notes: [],
     profiles: [],
     event_profiles: [],
     hidden_entities: [],

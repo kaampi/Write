@@ -2587,6 +2587,20 @@ export const nb: Messages = {
       present: "Nåtid"
     }
   },
+  privateNotes: {
+    title: "Egne notater",
+    hasNote: "Egne notater (inneholder et notat)",
+    privacy: "Bare for deg – brukes aldri av KI.",
+    placeholder: "Ting du vil huske om denne entiteten…",
+    autosave: "Endringer lagres automatisk.",
+    formatting: "Tekstformatering",
+    bold: "Fet skrift",
+    italic: "Kursiv",
+    bullets: "Punktliste",
+    numbering: "Nummerert liste",
+    smaller: "Reduser tekststørrelse",
+    larger: "Øk tekststørrelse"
+  },
   bible: {
     title: "Story Bible",
     search: "Søk i Story Bible",

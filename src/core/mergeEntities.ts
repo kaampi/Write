@@ -1,4 +1,5 @@
 import { touch, type Book } from "./BookSchema";
+import { mergePrivateNotes } from "./entityPrivateNotes";
 import { isActiveFact, type NarrativeFact } from "./NarrativeFact";
 import { CORE_PREDICATES, type CorePredicate } from "./predicates";
 import { classifyEntity, kindOverrideFor, type BibleKind } from "./bibleGroups";
@@ -230,5 +231,6 @@ export function applyMerge(
     { entity_ref: winnerRef, aliases: [...mergedAliases], exclusions: [...mergedExclusions] }
   );
 
-  return touch(book, { facts, profiles, media, event_profiles, hidden_entities, entity_kinds, entity_tracking });
+  const entity_private_notes = mergePrivateNotes(book.entity_private_notes, refs, winnerRef);
+  return touch(book, { facts, profiles, media, event_profiles, hidden_entities, entity_kinds, entity_tracking, entity_private_notes });
 }

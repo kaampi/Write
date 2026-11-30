@@ -2600,6 +2600,20 @@ export const en = {
       present: "Present"
     }
   },
+  privateNotes: {
+    title: "Personal notes",
+    hasNote: "Personal notes (contains a note)",
+    privacy: "Only for you — never used by AI.",
+    placeholder: "Things you want to remember about this entity…",
+    autosave: "Changes are saved automatically.",
+    formatting: "Text formatting",
+    bold: "Bold",
+    italic: "Italic",
+    bullets: "Bulleted list",
+    numbering: "Numbered list",
+    smaller: "Decrease text size",
+    larger: "Increase text size"
+  },
   bible: {
     title: "Story Bible",
     search: "Search Story Bible",

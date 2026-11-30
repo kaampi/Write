@@ -6,6 +6,8 @@ import { format, useLocale } from "./i18n";
 import { useSeriesStore } from "./useSeriesStore";
 import { OverlayCard } from "./BiblePanel";
 import { EntityImageError } from "./entityImage";
+import { privateNoteFor } from "@core/entityPrivateNotes";
+import { PrivateNotesButton, PrivateNotesEditor } from "./EntityPrivateNotes";
 import { readAiFreeMode, subscribeAiFreeMode } from "./aiFreeMode";
 
 /**
@@ -17,23 +19,34 @@ import { readAiFreeMode, subscribeAiFreeMode } from "./aiFreeMode";
  * "Extract facts" pulls out of the text into the facts list.
  */
 export function SeriesEntityDetailOverlay({ entityRef, entityLabel, onClose }: { entityRef: string; entityLabel: string; onClose: () => void }) {
-  const { series, busy, setEntityHistory, addEntityPicture, removeEntityPicture, extractEntityNote } = useSeriesStore();
+  const { series, busy, setEntityHistory, setEntityPrivateNote, addEntityPicture, removeEntityPicture, extractEntityNote } = useSeriesStore();
   const { messages: m } = useLocale();
   const [aiFree, setAiFree] = useState(readAiFreeMode);
   useEffect(() => subscribeAiFreeMode(setAiFree), []);
   const [imageError, setImageError] = useState<string | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notesButtonRef = useRef<HTMLButtonElement>(null);
+  function closeNotes() {
+    setNotesOpen(false);
+    notesButtonRef.current?.focus();
+  }
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!series) return null;
 
   const note = entityNoteFor(series.entity_notes, entityRef);
+  const privateNote = privateNoteFor(series.entity_private_notes, entityRef);
   const pictures = picturesFor(series.media, entityRef);
   const facts = lockedFacts(series.facts).filter((fact) => fact.entity_ref === entityRef);
   const extracting = busy === "extract-entity-note";
 
   return (
-    <OverlayCard titleId="series-entity-title" title={entityLabel} onClose={onClose} className="series-entity-detail-card">
+    <OverlayCard titleId="series-entity-title" title={entityLabel} onClose={onClose} className="series-entity-detail-card"
+      onEscape={() => { if (!notesOpen) onClose(); }}
+      actions={<PrivateNotesButton buttonRef={notesButtonRef} hasNote={Boolean(privateNote)} open={notesOpen} onClick={() => setNotesOpen((open) => !open)} />}>
+      {notesOpen ? <PrivateNotesEditor key={entityRef} entityLabel={entityLabel} html={privateNote}
+        onChange={(html) => setEntityPrivateNote(entityRef, html)} onClose={closeNotes} /> : null}
       <div className="series-entity-detail">
         <section className="series-entity-detail-main">
           <section className="bible-pictures">
