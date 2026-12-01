@@ -3928,6 +3928,22 @@ Ingen förändring av aktiv arbetskö. Slutför stabilisering och verifiering av
 
 ---
 
+### 62. Konsekvent produktnamn – kaampi Write
+
+**TODO – planerad teknisk städning, ej påbörjad.** Diskuterad 2026-12-01. Kandidat P2 för synlig produktidentitet; dataskydd är P1. Ingen ändring av aktiv arbetskö.
+
+Inventera äldre namnvarianter (StoryBook AI, Storybook AI, storybook-ai, StoryBook-AI, storybook_ai) och klassificera varje träff innan ändring.
+
+- Byt synligt produktnamn till exakt "kaampi Write" i gränssnitt, översättningar, dokumentation, hjälpinnehåll och relevanta programmetadata.
+- Granska paketnamn, filnamn, installationsnamn, byggskript, CI, länkar och kodkommentarer. Historiska changelogposter och externa licens-/källhänvisningar behöver inte skrivas om.
+- Gör aldrig global sök-och-ersätt: interna identifierare för IndexedDB, localStorage, Tauri bundle identifier, appdatakataloger, keyring, backupformat, Codex-kontrakt och appidentitet kan vara kompatibilitetskritiska. Behåll sådana nycklar som stabila interna identifierare om namnbyte saknar funktionell nytta.
+- Om en intern identifierare måste ändras krävs separat migreringsbeslut, backup, idempotent migrering, återställningsväg och verifiering av befintliga manuskript, serier, inställningar, privata anteckningar, äldre exporter, uppgraderingar och Codex-anslutningar. Inga hemligheter i loggar eller backup.
+- Kontrollera installerad uppgradering på berörda plattformar; nytt produktnamn får inte skapa en oavsiktlig parallell installation eller förlora åtkomst till användardata.
+
+Avgränsa synlig namnjustering från eventuell intern migrering. Slutför pågående stabilisering och testning av W-001/W-003 först. Inga programändringar godkända genom denna TODO.
+
+---
+
 ## Medvetet nedprioriterat just nu (inte avvisat)
 
 - **Mer polish på illustrationsbiblioteket och Publish-exporterna.**
