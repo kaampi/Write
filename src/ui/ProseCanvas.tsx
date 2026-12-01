@@ -71,11 +71,14 @@ type AskState = { span: TextSpan; marked: string; question: string };
 type PlaceholderFormState = { at: number; note: string };
 type ActivePlaceholderState = { id: string; note: string };
 
+import { LiveProofreading } from "./LiveProofreading";
+
 export function ProseCanvas({
   value,
   onChange,
   placeholder,
   disabled,
+  proofDocument,
   highlightRare = false,
   highlightTics = false,
   highlightFacts = false,
@@ -126,6 +129,7 @@ export function ProseCanvas({
   onChange: (next: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  proofDocument?: string | undefined;
   highlightRare?: boolean;
   highlightTics?: boolean;
   highlightFacts?: boolean;
@@ -687,6 +691,7 @@ export function ProseCanvas({
         offset, it only matters that *this* wrapper (.prose-wrap) stays put
         while .prose-scroll, one level in, is the thing that actually scrolls.
       */}
+      {proofDocument && !disabled && !menu && !manual && !instruct && !beat && !ask && !placeholderForm && !activePlaceholder && <LiveProofreading key={proofDocument} area={areaRef} text={value} documentId={proofDocument} anchors={[...placeholders, ...darlings]} />}
       <div className="prose-fade prose-fade-top" aria-hidden="true" style={{ right: scrollbarWidth }} />
       <div className="prose-fade prose-fade-bottom" aria-hidden="true" style={{ right: scrollbarWidth }} />
       <div className="prose-scroll" ref={scrollRef}>

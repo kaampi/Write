@@ -269,6 +269,9 @@ export const sv: Messages = {
     toolsNav: "Verktyg",
     codexNav: "Codex",
     settings: "Manusinställningar",
+    harperLabel: "Harper: löpande lokal korrekturläsning av engelska manus",
+    harperIgnore: "Ignorera",
+    harperRemove: "Ta bort",
     settingsLede:
       "Hur det här manuset skrivs. Inte Story Bible. Kapitlen kan fortfarande överstyra kamera, röst och Läsare.",
     appSettings: "Inställningar",

@@ -9750,3 +9750,8 @@ button.illustration-genre-item:focus-visible {
 .bible-name-row { display: flex; align-items: center; gap: 4px; }
 .bible-name-row > .bible-name { flex: 1 1 auto; min-width: 0; }
 .bible-note-indicator { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 2px; }
+
+::highlight(harper) { text-decoration: underline wavy #bd8548; }
+.harper-menu { position: fixed; z-index: 100; max-width: min(17rem, 94vw); padding: .65rem; background: var(--surface, Canvas); color: var(--text); border: 1px solid var(--border, GrayText); border-radius: .5rem; }
+.harper-menu p { margin: 0 0 .4rem; }
+.harper-menu button { margin: .12rem; }

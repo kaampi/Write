@@ -17,6 +17,8 @@ import { BlobThumbnail } from "./BlobThumbnail";
 import { HelpTip } from "./GuidePanel";
 import { format, useLocale } from "./i18n";
 
+import { useHarperPreference, setHarperPreference } from "./harperPreference";
+
 export function SettingsPanel({
   book,
   illustrationStyles,
@@ -31,6 +33,7 @@ export function SettingsPanel({
   onClose: () => void;
 }) {
   const { messages: m } = useLocale();
+  const harperOn = useHarperPreference();
   const people = peopleLabels(book.facts, book.entity_kinds);
   const showViewpoint = needsViewpoint(book.pov);
   const selectedStyle = findStyleByPromptText(illustrationStyles, book.illustration_style);
@@ -464,6 +467,7 @@ export function SettingsPanel({
                   <option value="thorough">{m.editor.proofreadThoroughnessThorough}</option>
                 </select>
               </label>
+              <div className="settings-checkbox-row"><label className="settings-checkbox-field"><input type="checkbox" checked={harperOn} onChange={(event) => setHarperPreference(event.target.checked)} />{m.editor.harperLabel}</label></div>
               <div className="settings-checkbox-row">
                 <label className="settings-checkbox-field">
                   <input

@@ -1708,6 +1708,9 @@ export const en = {
     toolsNav: "Tools",
     codexNav: "Codex",
     settings: "Manuscript settings",
+    harperLabel: "Harper: check English manuscripts locally as you type",
+    harperIgnore: "Ignore",
+    harperRemove: "Remove",
     settingsLede:
       "How this manuscript is written. Not Story Bible. Chapters can still override camera, Voice, and Reader.",
     appSettings: "Settings",
