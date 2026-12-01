@@ -17,7 +17,7 @@ import { BlobThumbnail } from "./BlobThumbnail";
 import { HelpTip } from "./GuidePanel";
 import { format, useLocale } from "./i18n";
 
-import { useHarperPreference, setHarperPreference } from "./harperPreference";
+import { useHarperPreference, setHarperPreference, englishManuscript } from "./harperPreference";
 
 export function SettingsPanel({
   book,
@@ -468,6 +468,7 @@ export function SettingsPanel({
                 </select>
               </label>
               <div className="settings-checkbox-row"><label className="settings-checkbox-field"><input type="checkbox" checked={harperOn} onChange={(event) => setHarperPreference(event.target.checked)} />{m.editor.harperLabel}</label></div>
+              {harperOn && !englishManuscript(book.prose_language) && <p className="quiet" role="status">{m.editor.harperInactive}</p>}
               <div className="settings-checkbox-row">
                 <label className="settings-checkbox-field">
                   <input

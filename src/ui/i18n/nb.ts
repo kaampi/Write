@@ -270,6 +270,7 @@ export const nb: Messages = {
     codexNav: "Codex",
     settings: "Manuskriptinnstillinger",
     harperLabel: "Harper: løpende lokal korrektur av engelske manus",
+    harperInactive: "Harper er aktivert, men inaktiv for dette manuskriptet. Løpende korrektur støtter foreløpig engelsk.",
     harperIgnore: "Ignorer",
     harperRemove: "Fjern",
     settingsLede:

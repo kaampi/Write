@@ -1709,6 +1709,7 @@ export const en = {
     codexNav: "Codex",
     settings: "Manuscript settings",
     harperLabel: "Harper: check English manuscripts locally as you type",
+    harperInactive: "Harper is enabled but inactive for this manuscript. Live proofreading currently supports English.",
     harperIgnore: "Ignore",
     harperRemove: "Remove",
     settingsLede:

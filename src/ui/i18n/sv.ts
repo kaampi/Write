@@ -270,6 +270,7 @@ export const sv: Messages = {
     codexNav: "Codex",
     settings: "Manusinställningar",
     harperLabel: "Harper: löpande lokal korrekturläsning av engelska manus",
+    harperInactive: "Harper är aktiverat men inaktivt för detta manuskript. Löpande korrekturläsning stöder för närvarande engelska.",
     harperIgnore: "Ignorera",
     harperRemove: "Ta bort",
     settingsLede:
