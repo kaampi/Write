@@ -52,7 +52,7 @@ export const ProofreadJobSchema = z.object({
   flags: z.array(ProofreadFlagSchema).default([]),
   ageReport: z.string().optional(),
   craftNotes: z.array(z.string()).default([]),
-  chapterHashes: z.record(z.string()).default({}),
+  chapterHashes: z.record(z.string(), z.string()).default({}),
   /**
    * Which stages this run actually does work in — missing (older saves) or
    * unset means all of them, today's behavior. A disabled stage is still
