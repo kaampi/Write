@@ -3912,6 +3912,22 @@ eller 60 innan jag säger till" gäller fortfarande för dem.
 
 ---
 
+### 61. Local Thesaurus – lokal synonymordlista
+
+**TODO – EXPLORE LATER.** Diskuterad 2026-12-01. Kandidat P2 (direkt författarnytta), ingen godkänd implementation. Writer first. AI optional.
+
+- Högerklick på valfritt ord i manuskripteditorn för lokala synonymförslag, även för ord som inte har markerats som ovanliga.
+- Valfri sortering efter ordlängd för att hitta kortare alternativ; kortare är inte automatiskt bättre.
+- Använd manuskriptets språk, inte gränssnittets språk. Undersök engelska, svenska och norska.
+- Undersök befintliga språkresurser (MyThes/LibreOffice, SynLex, Swesaurus); verifiera faktisk språktäckning, kvalitet, böjningsformer, licenser och rätt till offline-distribution före val.
+- Visa betydelsegrupper där underlaget medger det. Författaren väljer själv; inga automatiska ersättningar. Bevara formatering, textankare och Undo/Redo vid eventuell framtida integration.
+- Återanvänd befintligt ordalternativsflöde där lämpligt; AI-förslag kan förbli ett separat frivilligt alternativ för kontextberoende ordval. Inga AI- eller Codex-beroenden för den lokala ordlistan.
+- Senare möjlig återanvändning för långa ord, upprepningar, läsbarhet och ordvariation.
+
+Ingen förändring av aktiv arbetskö. Slutför stabilisering och verifiering av W-001/W-003 innan ett separat beslut om byggomfattning.
+
+---
+
 ## Medvetet nedprioriterat just nu (inte avvisat)
 
 - **Mer polish på illustrationsbiblioteket och Publish-exporterna.**
