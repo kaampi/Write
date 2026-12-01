@@ -85,3 +85,14 @@ sandbox. The normal application's resolve configuration has not changed.
 Registry access became available on 2026-11-18. See security-upgrade.md for the
 dependency changes and remaining findings. The successful Vite build verifies
 the current esbuild binary is functional; it is not a security audit.
+
+## Release candidate safety restriction (2026-12-01)
+
+Harper diagnostics remain available in documents containing placeholders or
+Darlings, but replacement buttons are withheld for the entire anchored document.
+A correction before an anchor can shift it, and native undo has not yet been
+verified to restore anchor metadata atomically. This is a conservative temporary
+restriction, not completion of the correction-transaction milestone. Existing
+mixed-format, structural-marker and zero-width restrictions remain. Corrections
+are also blocked during IME composition. Final browser and installed WebView2
+verification is still required, including formatting, undo/redo and offline use.

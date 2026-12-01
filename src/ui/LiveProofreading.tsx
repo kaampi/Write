@@ -83,10 +83,13 @@ export function LiveProofreading({ area, text, documentId, anchors }: {
 
   if (!menu || menu.text !== text) return null;
   const d = menu.hit.diagnostic;
-  const canReplace = d.span.start !== d.span.end && !anchors.some(a => a.at >= d.span.start && a.at <= d.span.end);
+  // Until native undo restores anchor metadata atomically, even an edit
+  // before an anchor can shift it irreversibly. Keep diagnostics read-only
+  // for anchored documents rather than risking manuscript metadata.
+  const canReplace = d.span.start !== d.span.end && anchors.length === 0;
   function apply(replacement: string) {
     const root = area.current;
-    if (!root || !canReplace || proseFromElement(root) !== text) return;
+    if (!root || !canReplace || composing.current || proseFromElement(root) !== text) return;
     const snapshot = { documentId, revision: 0, text };
     const edit = prepareCorrection({ ...snapshot, formatting: [], placeholders: [], darlings: [] }, snapshot, d.span, replacement);
     // execCommand emits native input, just like typing. The canvas owns the
