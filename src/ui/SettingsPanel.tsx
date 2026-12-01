@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CloseIconButton } from "./CloseIconButton";
 import { peopleLabels } from "@core/bibleGroups";
 import {
@@ -39,22 +39,19 @@ export function SettingsPanel({
   const selectedStyle = findStyleByPromptText(illustrationStyles, book.illustration_style);
   const [editingText, setEditingText] = useState(false);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="edit-overlay" role="presentation" onClick={onClose}>
+    <div className="edit-overlay" role="presentation">
       <div
         className="edit-card settings-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
       >
         <div className="dialog-head">
           <span className="settings-card-title">
