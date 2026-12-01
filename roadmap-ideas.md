@@ -3944,6 +3944,25 @@ Avgränsa synlig namnjustering från eventuell intern migrering. Slutför pågå
 
 ---
 
+### 63. Local Writing Intelligence – skrivintelligens utan generativ AI
+
+**TODO – EXPLORE LATER.** Diskuterad 2026-12-01. Kandidat P2. Kompletterar Harper och #61 Local Thesaurus. Ingen godkänd implementation.
+
+Bibliotek att undersöka (inte beslutade beroenden): compromise (regelbaserad NLP, ordklasser, meningsstruktur och eventuell stavelseanalys); write-good (engelsk stilgranskning, passiv form, svaga ord, klyschor, upprepningar); retext/unified (modulära språkplugins, läsbarhet, meningslängd, jargong, ton); textstat eller JS-portar (Flesch-Kincaid Grade Level, Gunning Fog). Egna regex och ordlistor där befintlig kod räcker.
+
+Regelbaserad öppningsanalys, första 1–2 meningarna:
+- Fråge-hook: första meningen slutar med frågetecken.
+- Kontrast/konflikt: tidiga signalord som but, however, never, until, except.
+- In medias res: aktionsverb eller tidsmarkörer som Suddenly, At midnight, Three seconds before; jämför med bakgrundsöppningar som There was a, It was a dark.
+- Möjlig passiv/svag start: former som was, were, had been bland första 15 orden, inledande There/It. To be är inte i sig grammatisk passiv.
+- Möjliga dialog- och mysteriesignaler. Alla hook-signaler är heuristik, inte litterära kvalitetsbetyg.
+
+Inventera befintlig Harper, Stats/proseStats, rare words, AI tics, meningsdelning, läsbarhet, hookanalys (#52) och #59 först. Kontrollera faktiska API:er, licenser, distributionsrätt, underhåll, storlek, prestanda, offline-drift, Tauri-kompatibilitet och träffsäkerhet. Bibliotekens egenskaper är ännu inte verifierade. Undvik överlappande motorer och markeringar; föredra JS/TS framför nytt Python-runtimeberoende. Språkstyrning per manuskript, engelska/svenska/norska med lämpliga mått (LIX där relevant). Skilj objektiva mätvärden från stilobservationer, respektera avsiktliga stilbrott, inga automatiska omskrivningar. Ingen nätverksöverföring av manuskript, inget AI- eller Codex-krav.
+
+Slutför stabilisering först. Ingen ändring av aktiv arbetskö, inga nya beroenden eller programändringar genom denna TODO.
+
+---
+
 ## Medvetet nedprioriterat just nu (inte avvisat)
 
 - **Mer polish på illustrationsbiblioteket och Publish-exporterna.**
