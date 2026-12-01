@@ -3912,6 +3912,57 @@ eller 60 innan jag säger till" gäller fortfarande för dem.
 
 ---
 
+### 61. Local Thesaurus – lokal synonymordlista
+
+**TODO – EXPLORE LATER.** Diskuterad 2026-12-01. Kandidat P2 (direkt författarnytta), ingen godkänd implementation. Writer first. AI optional.
+
+- Högerklick på valfritt ord i manuskripteditorn för lokala synonymförslag, även för ord som inte har markerats som ovanliga.
+- Valfri sortering efter ordlängd för att hitta kortare alternativ; kortare är inte automatiskt bättre.
+- Använd manuskriptets språk, inte gränssnittets språk. Undersök engelska, svenska och norska.
+- Undersök befintliga språkresurser (MyThes/LibreOffice, SynLex, Swesaurus); verifiera faktisk språktäckning, kvalitet, böjningsformer, licenser och rätt till offline-distribution före val.
+- Visa betydelsegrupper där underlaget medger det. Författaren väljer själv; inga automatiska ersättningar. Bevara formatering, textankare och Undo/Redo vid eventuell framtida integration.
+- Återanvänd befintligt ordalternativsflöde där lämpligt; AI-förslag kan förbli ett separat frivilligt alternativ för kontextberoende ordval. Inga AI- eller Codex-beroenden för den lokala ordlistan.
+- Senare möjlig återanvändning för långa ord, upprepningar, läsbarhet och ordvariation.
+
+Ingen förändring av aktiv arbetskö. Slutför stabilisering och verifiering av W-001/W-003 innan ett separat beslut om byggomfattning.
+
+---
+
+### 62. Konsekvent produktnamn – kaampi Write
+
+**TODO – planerad teknisk städning, ej påbörjad.** Diskuterad 2026-12-01. Kandidat P2 för synlig produktidentitet; dataskydd är P1. Ingen ändring av aktiv arbetskö.
+
+Inventera äldre namnvarianter (StoryBook AI, Storybook AI, storybook-ai, StoryBook-AI, storybook_ai) och klassificera varje träff innan ändring.
+
+- Byt synligt produktnamn till exakt "kaampi Write" i gränssnitt, översättningar, dokumentation, hjälpinnehåll och relevanta programmetadata.
+- Granska paketnamn, filnamn, installationsnamn, byggskript, CI, länkar och kodkommentarer. Historiska changelogposter och externa licens-/källhänvisningar behöver inte skrivas om.
+- Gör aldrig global sök-och-ersätt: interna identifierare för IndexedDB, localStorage, Tauri bundle identifier, appdatakataloger, keyring, backupformat, Codex-kontrakt och appidentitet kan vara kompatibilitetskritiska. Behåll sådana nycklar som stabila interna identifierare om namnbyte saknar funktionell nytta.
+- Om en intern identifierare måste ändras krävs separat migreringsbeslut, backup, idempotent migrering, återställningsväg och verifiering av befintliga manuskript, serier, inställningar, privata anteckningar, äldre exporter, uppgraderingar och Codex-anslutningar. Inga hemligheter i loggar eller backup.
+- Kontrollera installerad uppgradering på berörda plattformar; nytt produktnamn får inte skapa en oavsiktlig parallell installation eller förlora åtkomst till användardata.
+
+Avgränsa synlig namnjustering från eventuell intern migrering. Slutför pågående stabilisering och testning av W-001/W-003 först. Inga programändringar godkända genom denna TODO.
+
+---
+
+### 63. Local Writing Intelligence – skrivintelligens utan generativ AI
+
+**TODO – EXPLORE LATER.** Diskuterad 2026-12-01. Kandidat P2. Kompletterar Harper och #61 Local Thesaurus. Ingen godkänd implementation.
+
+Bibliotek att undersöka (inte beslutade beroenden): compromise (regelbaserad NLP, ordklasser, meningsstruktur och eventuell stavelseanalys); write-good (engelsk stilgranskning, passiv form, svaga ord, klyschor, upprepningar); retext/unified (modulära språkplugins, läsbarhet, meningslängd, jargong, ton); textstat eller JS-portar (Flesch-Kincaid Grade Level, Gunning Fog). Egna regex och ordlistor där befintlig kod räcker.
+
+Regelbaserad öppningsanalys, första 1–2 meningarna:
+- Fråge-hook: första meningen slutar med frågetecken.
+- Kontrast/konflikt: tidiga signalord som but, however, never, until, except.
+- In medias res: aktionsverb eller tidsmarkörer som Suddenly, At midnight, Three seconds before; jämför med bakgrundsöppningar som There was a, It was a dark.
+- Möjlig passiv/svag start: former som was, were, had been bland första 15 orden, inledande There/It. To be är inte i sig grammatisk passiv.
+- Möjliga dialog- och mysteriesignaler. Alla hook-signaler är heuristik, inte litterära kvalitetsbetyg.
+
+Inventera befintlig Harper, Stats/proseStats, rare words, AI tics, meningsdelning, läsbarhet, hookanalys (#52) och #59 först. Kontrollera faktiska API:er, licenser, distributionsrätt, underhåll, storlek, prestanda, offline-drift, Tauri-kompatibilitet och träffsäkerhet. Bibliotekens egenskaper är ännu inte verifierade. Undvik överlappande motorer och markeringar; föredra JS/TS framför nytt Python-runtimeberoende. Språkstyrning per manuskript, engelska/svenska/norska med lämpliga mått (LIX där relevant). Skilj objektiva mätvärden från stilobservationer, respektera avsiktliga stilbrott, inga automatiska omskrivningar. Ingen nätverksöverföring av manuskript, inget AI- eller Codex-krav.
+
+Slutför stabilisering först. Ingen ändring av aktiv arbetskö, inga nya beroenden eller programändringar genom denna TODO.
+
+---
+
 ## Medvetet nedprioriterat just nu (inte avvisat)
 
 - **Mer polish på illustrationsbiblioteket och Publish-exporterna.**
