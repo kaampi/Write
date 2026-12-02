@@ -37,8 +37,9 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:4180/ >/dev/null && break; sleep 1; done
-          timeout 120s xvfb-run -a /usr/bin/python3 scripts/verify-linux-webkit.py
+          timeout 120s xvfb-run -a /usr/bin/python3 scripts/verify-linux-webkit.py 2>&1 | tee /tmp/write-webkit.log
       - name: Smoke launch the actual packaged application
+        if: success() || failure()
         run: |
           app=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)
           test -n "$app"

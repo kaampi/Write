@@ -55,13 +55,18 @@ script = r"""
     let calls = 0;
     const native = document.startViewTransition.bind(document);
     document.startViewTransition = (...args) => { calls++; return native(...args); };
-    const field = await waitFor(() => document.querySelector('input[aria-label="Start a new manuscript"], input[placeholder="Start a new manuscript"]'), "new manuscript input");
+    report("STEP: engine " + ua);
+    const field = await waitFor(() => document.querySelector('.home-start input.home-hero-input'), "new manuscript input");
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     setter.call(field, "Linux verification");
     field.dispatchEvent(new Event("input", { bubbles: true }));
     await sleep(100);
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
-    await waitFor(() => document.querySelector('input[aria-label="Manuscript title"]'), "manuscript editor");
+    // Synthetic keydown does not execute the browser's default form submission.
+    const submit = field.closest("form").querySelector('button[type="submit"]');
+    report("STEP: submitting manuscript form");
+    submit.click();
+    await waitFor(() => document.querySelector('input.title-input'), "manuscript editor");
+    report("STEP: manuscript editor opened");
     const close = document.querySelector('[role="dialog"] button[aria-label="Close"]');
     if (close) close.click();
     await sleep(400);
@@ -73,6 +78,7 @@ script = r"""
         const tab = document.querySelectorAll(".editor-top-tabs button")[index];
         tab.click();
         await waitFor(() => document.querySelectorAll(".editor-top-tabs button")[index]?.classList.contains("is-active"), "active tab " + index);
+        report("STEP: active tab " + index + " round " + round);
         await sleep(250);
       }
     }
@@ -80,7 +86,7 @@ script = r"""
       throw new Error("Unsafe view transition executed: " + calls);
     report("PASS: " + JSON.stringify({ua, calls, switches:15}));
   }
-  run().catch(error => report("FAIL: " + error.stack));
+  run().catch(error => report("FAIL: " + error.message + "\n" + error.stack + "\nDOM: " + document.body.innerText.slice(0, 1800)));
 })();
 """
 # Script injected after page load, when real frontend assets have been loaded.
