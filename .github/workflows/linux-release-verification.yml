@@ -1,0 +1,67 @@
+name: Linux release verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/linux-release-verification.yml"
+      - "scripts/verify-linux-webkit.py"
+      - "src/**"
+      - "src-tauri/**"
+      - "package*.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev patchelf xvfb xauth python3-gi gir1.2-webkit2-4.1
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --maxWorkers=2
+      - run: npm run tauri build -- --bundles appimage
+      - name: Verify native WebKitGTK navigation against production assets
+        run: |
+          python3 -m http.server 4180 --bind 127.0.0.1 --directory dist > /tmp/write-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4180/ >/dev/null && break; sleep 1; done
+          timeout 120s xvfb-run -a /usr/bin/python3 scripts/verify-linux-webkit.py
+      - name: Smoke launch the actual packaged application
+        run: |
+          app=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)
+          test -n "$app"
+          chmod +x "$app"
+          work=$(mktemp -d)
+          absolute=$(realpath "$app")
+          (cd "$work" && "$absolute" --appimage-extract >/dev/null)
+          export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+          set +e
+          timeout 25s xvfb-run -a "$work/squashfs-root/AppRun" > /tmp/write-appimage.log 2>&1
+          status=$?
+          set -e
+          cat /tmp/write-appimage.log
+          if [ "$status" -ne 124 ]; then echo "AppImage exited unexpectedly: $status"; exit 1; fi
+          echo "AppImage remained running for the smoke-test interval"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-verification-logs
+          path: /tmp/write-*.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: write-linux-release-candidate
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
