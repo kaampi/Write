@@ -6,12 +6,14 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
   server: {
     port: 5175,
     strictPort: true
   },
   resolve: {
     alias: {
+      "@harper-assets": path.resolve(__dirname, "node_modules/harper.js/dist"),
       "@core": path.resolve(__dirname, "src/core"),
       "@llm": path.resolve(__dirname, "src/llm"),
       "@persistence": path.resolve(__dirname, "src/persistence"),

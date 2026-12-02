@@ -65,6 +65,9 @@ import { useBookStore } from "./useBookStore";
 import { useSeriesStore } from "./useSeriesStore";
 import { exportSandboxCards, sandboxCardCount, sandboxExportFilename } from "@core/sandboxExport";
 import { GuideHelpButton } from "./GuidePanel";
+import { privateNoteFor, setPrivateNote } from "@core/entityPrivateNotes";
+import { PrivateNotesButton, PrivateNotesEditor, PrivateNotesIcon } from "./EntityPrivateNotes";
+import { privateNoteHasContent } from "./privateNoteHtml";
 
 type Overlay =
   | { type: "review" }
@@ -124,6 +127,7 @@ export function BiblePanel({
   const { messages: m } = useLocale();
   const [aiFree, setAiFree] = useState(readAiFreeMode);
   useEffect(() => subscribeAiFreeMode(setAiFree), []);
+  const [noteRef, setNoteRef] = useState<string | null>(null);
   const [kind, setKind] = useState<BibleKind>("characters");
   const [creatingSeries, setCreatingSeries] = useState(false);
   const [query, setQuery] = useState("");
@@ -536,6 +540,8 @@ export function BiblePanel({
                 entities={section.entities}
                 thumbs={book.media}
                 hiddenEntities={book.hidden_entities}
+                notes={book.entity_private_notes}
+                {...(section.kind === "characters" && !asOfChapter ? { onOpenNote: setNoteRef } : {})}
                 onOpen={(ref) => setOverlay(asOfChapter ? { type: "asOfEntity", ref } : { type: "entity", ref })}
                 selecting={merging}
                 selectedRefs={mergeSelection}
@@ -548,6 +554,8 @@ export function BiblePanel({
             entities={visibleSections[0]?.entities ?? []}
             thumbs={book.media}
             hiddenEntities={book.hidden_entities}
+            notes={book.entity_private_notes}
+            {...(kind === "characters" && !asOfChapter ? { onOpenNote: setNoteRef } : {})}
             onOpen={(ref) => setOverlay(asOfChapter ? { type: "asOfEntity", ref } : { type: "entity", ref })}
             selecting={merging}
             selectedRefs={mergeSelection}
@@ -555,6 +563,17 @@ export function BiblePanel({
           />
         )}
       </section>
+
+      {noteRef ? <PrivateNotesEditor
+        key={`${book.id}:${noteRef}`}
+        entityLabel={sections.flatMap((section) => section.entities).find((entity) => entity.entity_ref === noteRef)?.entity_label ?? noteRef}
+        html={privateNoteFor(book.entity_private_notes, noteRef)}
+        onChange={(html) => patchBook((current) => {
+          if (current.id !== book.id) throw new Error("Manuscript changed");
+          return touch(current, { entity_private_notes: setPrivateNote(current.entity_private_notes, noteRef, html) });
+        }, true)}
+        onClose={() => setNoteRef(null)}
+      /> : null}
 
       {asOfChapter ? null : (
         <button type="button" className="bible-new" onClick={() => setOverlay({ type: "new", kind })}>
@@ -620,7 +639,13 @@ export function BiblePanel({
 
       {overlay?.type === "entity" && openEntity && openSection ? (
         <EntityOverlay
+          key={openEntity.entity_ref}
           entity={openEntity}
+          privateNote={privateNoteFor(book.entity_private_notes, openEntity.entity_ref)}
+          onPrivateNote={(html) => patchBook((current) => {
+            if (current.id !== book.id) throw new Error("Manuscript changed");
+            return touch(current, { entity_private_notes: setPrivateNote(current.entity_private_notes, openEntity.entity_ref, html) });
+          }, true)}
           kind={openSection.kind}
           hidden={entityIsHidden(book.hidden_entities, openEntity.entity_ref)}
           profile={profileFor(book.profiles, openEntity.entity_ref)}
@@ -849,6 +874,8 @@ function RosterList({
   entities,
   thumbs,
   hiddenEntities,
+  notes = [],
+  onOpenNote,
   onOpen,
   selecting = false,
   selectedRefs,
@@ -857,6 +884,8 @@ function RosterList({
   entities: BibleEntityGroup[];
   thumbs: EntityMedia[];
   hiddenEntities: string[];
+  notes?: Book["entity_private_notes"];
+  onOpenNote?: (ref: string) => void;
   onOpen: (ref: string) => void;
   /** Merge-selection mode: clicking a card toggles it instead of opening it. Omitted (default false) everywhere but the main roster. */
   selecting?: boolean;
@@ -871,7 +900,7 @@ function RosterList({
         const hidden = entityIsHidden(hiddenEntities, entity.entity_ref);
         const checked = selecting && (selectedRefs?.has(entity.entity_ref) ?? false);
         return (
-          <li key={entity.entity_ref}>
+          <li key={entity.entity_ref} className="bible-name-row">
             <button
               type="button"
               className={[thumb ? "bible-name has-thumb" : "bible-name", hidden ? "is-hidden-from-model" : ""]
@@ -887,6 +916,13 @@ function RosterList({
               <span>{entity.entity_label}</span>
               {hidden ? <span className="bible-hidden-mark">{m.bible.hidden}</span> : null}
             </button>
+            {!selecting && onOpenNote && privateNoteHasContent(privateNoteFor(notes, entity.entity_ref)) ? (
+              <button type="button" className="text-button bible-note-indicator"
+                title={m.privateNotes.hasNote} aria-label={entity.entity_label + ": " + m.privateNotes.hasNote}
+                aria-haspopup="dialog" onClick={() => onOpenNote(entity.entity_ref)}>
+                <PrivateNotesIcon />
+              </button>
+            ) : null}
           </li>
         );
       })}
@@ -1252,6 +1288,8 @@ function ReviewOverlay({
 
 function EntityOverlay({
   entity,
+  privateNote,
+  onPrivateNote,
   kind,
   hidden,
   profile,
@@ -1286,6 +1324,8 @@ function EntityOverlay({
   onPromote
 }: {
   entity: BibleEntityGroup;
+  privateNote: string;
+  onPrivateNote: (html: string) => Promise<void>;
   kind: BibleKind;
   hidden: boolean;
   profile: CharacterProfile;
@@ -1322,6 +1362,12 @@ function EntityOverlay({
   onPromote?: (factId: string) => void;
 }) {
   const allowedPredicates = BIBLE_KIND_ADD_PREDICATES[kind];
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notesButtonRef = useRef<HTMLButtonElement>(null);
+  function closeNotes() {
+    setNotesOpen(false);
+    notesButtonRef.current?.focus();
+  }
   const [predicateChoice, setPredicate] = useState<CorePredicate>(allowedPredicates[0]!);
   const predicate = allowedPredicates.includes(predicateChoice) ? predicateChoice : allowedPredicates[0]!;
   const [value, setValue] = useState("");
@@ -1361,7 +1407,8 @@ function EntityOverlay({
         onClose();
       }}
       onEscape={() => {
-        if (nameOffer) setNameOffer(null);
+        if (notesOpen) return;
+        else if (nameOffer) setNameOffer(null);
         else onClose();
       }}
       onRename={(next) => {
@@ -1371,6 +1418,7 @@ function EntityOverlay({
       className={kind === "characters" ? "is-character" : undefined}
       actions={
         <>
+          <PrivateNotesButton buttonRef={notesButtonRef} hasNote={Boolean(privateNote)} open={notesOpen} onClick={() => setNotesOpen((open) => !open)} />
           {onInterview ? (
             <button
               type="button"
@@ -1396,6 +1444,7 @@ function EntityOverlay({
         </>
       }
     >
+      {notesOpen ? <PrivateNotesEditor entityLabel={entity.entity_label} html={privateNote} onChange={onPrivateNote} onClose={closeNotes} /> : null}
       {hidden ? <p className="quiet bible-hidden-note">{m.bible.hiddenNote}</p> : null}
       <label className="bible-field bible-field-row bible-kind-field">
         <span className="bible-field-label">{m.bible.thisIsA}</span>

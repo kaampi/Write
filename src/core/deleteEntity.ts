@@ -33,6 +33,7 @@ export function deleteEntity(book: Book, entity_ref: string): Book {
     profiles: book.profiles.filter((profile) => profile.entity_ref !== entity_ref),
     event_profiles,
     media: book.media.filter((row) => row.entity_ref !== entity_ref),
+    entity_private_notes: book.entity_private_notes.filter((row) => row.entity_ref !== entity_ref),
     hidden_entities: book.hidden_entities.filter((ref) => ref !== entity_ref),
     entity_kinds: book.entity_kinds.filter((row) => row.entity_ref !== entity_ref),
     entity_tracking: book.entity_tracking.filter((row) => row.entity_ref !== entity_ref)

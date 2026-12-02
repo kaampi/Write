@@ -9,6 +9,20 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.323] - 2026-12-01
+
+### Added
+- Private rich-text notes on manuscript and series entities, separate from shared lore and AI prompt context. Closing the note editor waits for local storage to confirm the save; failed saves remain visible and can be retried.
+- Optional local Harper proofreading for English chapter prose and synopsis. Left-click a marked passage for suggestions. No AI model or external service is required. Automatic replacement is conservatively unavailable in documents containing placeholder or Darling anchors, and during composition; diagnostics remain available.
+
+### Fixed
+- Avoid unsafe View Transitions on Linux WebKitGTK, addressing the navigation crash reported in #28. Other engines retain their existing behavior.
+- Settings closes via its close button rather than backdrop clicks or Escape.
+- Book and series IndexedDB saves now wait for transaction completion.
+
+### Security
+- Updated Vite, source-map-js, Vitest and Zod; pinned Storycore to the tested Codex security revision. npm audit reported zero known findings for the tested dependency lock, including development dependencies. This is not a comprehensive application security audit.
+
 ## [1.0.322] - 2026-11-25
 
 ### Added

@@ -269,6 +269,10 @@ export const nb: Messages = {
     toolsNav: "Verktøy",
     codexNav: "Codex",
     settings: "Manuskriptinnstillinger",
+    harperLabel: "Harper: løpende lokal korrektur av engelske manus",
+    harperInactive: "Harper er aktivert, men inaktiv for dette manuskriptet. Løpende korrektur støtter foreløpig engelsk.",
+    harperIgnore: "Ignorer",
+    harperRemove: "Fjern",
     settingsLede:
       "Hvordan dette manuskriptet skrives. Ikke Story Bible. Kapitlene kan fortsatt overstyre kamera, stemme og Leser.",
     appSettings: "Innstillinger",
@@ -2586,6 +2590,22 @@ export const nb: Messages = {
       past: "Fortid",
       present: "Nåtid"
     }
+  },
+  privateNotes: {
+    title: "Egne notater",
+    hasNote: "Egne notater (inneholder et notat)",
+    privacy: "Bare for deg – brukes aldri av KI.",
+    placeholder: "Ting du vil huske om denne entiteten…",
+    autosave: "Endringer lagres automatisk.",
+    saving: "Lagrer notater…",
+    saveError: "Kunne ikke lagre notatet. Teksten er fortsatt her. Klikk på X for å prøve igjen.",
+    formatting: "Tekstformatering",
+    bold: "Fet skrift",
+    italic: "Kursiv",
+    bullets: "Punktliste",
+    numbering: "Nummerert liste",
+    smaller: "Reduser tekststørrelse",
+    larger: "Øk tekststørrelse"
   },
   bible: {
     title: "Story Bible",

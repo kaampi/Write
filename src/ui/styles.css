@@ -9722,3 +9722,36 @@ button.illustration-genre-item:focus-visible {
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+
+.private-notes-button { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.private-notes-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.private-notes { margin: 0 0 18px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
+.private-notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.private-notes > p { margin: 6px 0 12px; }
+.private-notes-toolbar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.private-notes-toolbar button { min-width: 36px; min-height: 34px; }
+.private-notes-toolbar button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.private-notes-editor { min-height: 150px; max-height: 320px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 16px; line-height: 1.5; text-align: start; }
+.private-notes-editor:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+.private-notes-editor:empty::before { content: attr(data-placeholder); opacity: 0.5; pointer-events: none; }
+.private-notes-editor p, .private-notes-editor div { margin: 0; }
+.private-notes-editor ul, .private-notes-editor ol { margin: 0; padding-inline-start: 1.7em; }
+.private-notes > small { display: block; margin-top: 8px; }
+
+.edit-card.private-notes-modal { width: min(900px, calc(100vw - 40px)); height: min(82dvh, 820px); max-height: calc(100dvh - 32px); box-sizing: border-box; margin: auto; padding: 20px; color: var(--text); overflow: hidden; }
+.edit-card.private-notes-modal:not([open]) { display: none; }
+.edit-card.private-notes-modal[open] { display: flex; flex-direction: column; gap: 12px; }
+.private-notes-modal::backdrop { background: var(--overlay); }
+.private-notes-modal .private-notes-head { align-items: flex-start; }
+.private-notes-modal .private-notes-entity { margin: 4px 0 0; overflow-wrap: anywhere; }
+.private-notes-modal > p, .private-notes-modal > small, .private-notes-modal .private-notes-toolbar { margin: 0; flex-shrink: 0; }
+.private-notes-modal .private-notes-editor { flex: 1; min-height: 0; max-height: none; }
+
+.bible-name-row { display: flex; align-items: center; gap: 4px; }
+.bible-name-row > .bible-name { flex: 1 1 auto; min-width: 0; }
+.bible-note-indicator { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 2px; }
+
+::highlight(harper) { text-decoration: underline wavy #bd8548; }
+.harper-menu { position: fixed; z-index: 100; max-width: min(17rem, 94vw); padding: .65rem; background: var(--surface, Canvas); color: var(--text); border: 1px solid var(--border, GrayText); border-radius: .5rem; }
+.harper-menu p { margin: 0 0 .4rem; }
+.harper-menu button { margin: .12rem; }

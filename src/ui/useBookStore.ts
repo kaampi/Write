@@ -121,7 +121,7 @@ export type BookStoreValue = {
   ) => Promise<void>;
   importMarkdownManuscript: (title: string, chapters: ImportedChapterCandidate[]) => Promise<void>;
   deleteBook: (id: string) => Promise<void>;
-  patchBook: (mutate: (book: Book) => Book) => Promise<void>;
+  patchBook: (mutate: (book: Book) => Book, immediate?: boolean) => Promise<void>;
   setChapterId: (id: string) => void;
   selectChapter: (id: string) => void;
   showSettings: () => void;

@@ -1708,6 +1708,10 @@ export const en = {
     toolsNav: "Tools",
     codexNav: "Codex",
     settings: "Manuscript settings",
+    harperLabel: "Harper: check English manuscripts locally as you type",
+    harperInactive: "Harper is enabled but inactive for this manuscript. Live proofreading currently supports English.",
+    harperIgnore: "Ignore",
+    harperRemove: "Remove",
     settingsLede:
       "How this manuscript is written. Not Story Bible. Chapters can still override camera, Voice, and Reader.",
     appSettings: "Settings",
@@ -2599,6 +2603,22 @@ export const en = {
       past: "Past",
       present: "Present"
     }
+  },
+  privateNotes: {
+    title: "Personal notes",
+    hasNote: "Personal notes (contains a note)",
+    privacy: "Only for you — never used by AI.",
+    placeholder: "Things you want to remember about this entity…",
+    autosave: "Changes are saved automatically.",
+    saving: "Saving notes…",
+    saveError: "Could not save your notes. Your text is still here. Click X to retry.",
+    formatting: "Text formatting",
+    bold: "Bold",
+    italic: "Italic",
+    bullets: "Bulleted list",
+    numbering: "Numbered list",
+    smaller: "Decrease text size",
+    larger: "Increase text size"
   },
   bible: {
     title: "Story Bible",

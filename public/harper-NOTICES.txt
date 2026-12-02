@@ -1,0 +1,13 @@
+StoryBook AI — Harper integration prototype
+
+Harper / harper.js 3.2.0
+Copyright 2024 Automattic Inc.
+https://github.com/Automattic/harper
+Licensed under Apache License 2.0; see harper-LICENSE.txt.
+Harper's packaged code and WebAssembly binary are used without source modifications.
+The installed harper.js package contains no separate NOTICE file.
+
+fflate 0.8.3
+Copyright (c) 2026 Arjun Barrett
+https://github.com/101arrowz/fflate
+Licensed under MIT; see harper-fflate-LICENSE.txt.

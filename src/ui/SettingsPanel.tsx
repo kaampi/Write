@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CloseIconButton } from "./CloseIconButton";
 import { peopleLabels } from "@core/bibleGroups";
 import {
@@ -17,6 +17,8 @@ import { BlobThumbnail } from "./BlobThumbnail";
 import { HelpTip } from "./GuidePanel";
 import { format, useLocale } from "./i18n";
 
+import { useHarperPreference, setHarperPreference, englishManuscript } from "./harperPreference";
+
 export function SettingsPanel({
   book,
   illustrationStyles,
@@ -31,27 +33,25 @@ export function SettingsPanel({
   onClose: () => void;
 }) {
   const { messages: m } = useLocale();
+  const harperOn = useHarperPreference();
   const people = peopleLabels(book.facts, book.entity_kinds);
   const showViewpoint = needsViewpoint(book.pov);
   const selectedStyle = findStyleByPromptText(illustrationStyles, book.illustration_style);
   const [editingText, setEditingText] = useState(false);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="edit-overlay" role="presentation" onClick={onClose}>
+    <div className="edit-overlay" role="presentation">
       <div
         className="edit-card settings-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
       >
         <div className="dialog-head">
           <span className="settings-card-title">
@@ -464,6 +464,8 @@ export function SettingsPanel({
                   <option value="thorough">{m.editor.proofreadThoroughnessThorough}</option>
                 </select>
               </label>
+              <div className="settings-checkbox-row"><label className="settings-checkbox-field"><input type="checkbox" checked={harperOn} onChange={(event) => setHarperPreference(event.target.checked)} />{m.editor.harperLabel}</label></div>
+              {harperOn && !englishManuscript(book.prose_language) && <p className="quiet" role="status">{m.editor.harperInactive}</p>}
               <div className="settings-checkbox-row">
                 <label className="settings-checkbox-field">
                   <input

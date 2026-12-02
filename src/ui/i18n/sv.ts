@@ -269,6 +269,10 @@ export const sv: Messages = {
     toolsNav: "Verktyg",
     codexNav: "Codex",
     settings: "Manusinställningar",
+    harperLabel: "Harper: löpande lokal korrekturläsning av engelska manus",
+    harperInactive: "Harper är aktiverat men inaktivt för detta manuskript. Löpande korrekturläsning stöder för närvarande engelska.",
+    harperIgnore: "Ignorera",
+    harperRemove: "Ta bort",
     settingsLede:
       "Hur det här manuset skrivs. Inte Story Bible. Kapitlen kan fortfarande överstyra kamera, röst och Läsare.",
     appSettings: "Inställningar",
@@ -2586,6 +2590,22 @@ export const sv: Messages = {
       past: "Dåtid",
       present: "Nutid"
     }
+  },
+  privateNotes: {
+    title: "Egna anteckningar",
+    hasNote: "Egna anteckningar (innehåller en anteckning)",
+    privacy: "Bara för dig – används aldrig av AI.",
+    placeholder: "Sådant du vill komma ihåg om den här entiteten…",
+    autosave: "Ändringar sparas automatiskt.",
+    saving: "Sparar anteckningar…",
+    saveError: "Anteckningen kunde inte sparas. Texten finns kvar. Klicka på X för att försöka igen.",
+    formatting: "Textformatering",
+    bold: "Fetstil",
+    italic: "Kursiv",
+    bullets: "Punktlista",
+    numbering: "Numrerad lista",
+    smaller: "Minska textstorlek",
+    larger: "Öka textstorlek"
   },
   bible: {
     title: "Story Bible",

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { setPrivateNote } from "@core/entityPrivateNotes";
 import { createSeries as createSeriesRecord, entityNoteFor, setEntityNoteHistory, touchSeries, type Series } from "@core/SeriesSchema";
 import {
   applyAuthorAddition,
@@ -320,6 +321,24 @@ export function SeriesStoreProvider({ children }: { children: React.ReactNode })
     [patchSeries]
   );
 
+  const setEntityPrivateNote = useCallback(
+    async (seriesId: string, entity_ref: string, html: string) => {
+      const current = seriesRef.current;
+      if (!current || current.id !== seriesId) throw new Error("Series changed");
+      const next = touchSeries(current, {
+        entity_private_notes: setPrivateNote(current.entity_private_notes, entity_ref, html)
+      });
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
+      seriesRef.current = next;
+      setSeries(next);
+      await persist(next);
+    },
+    [persist]
+  );
+
   const addEntityPicture = useCallback(
     async (entity_ref: string, file: File) => {
       const current = seriesRef.current;
@@ -500,6 +519,7 @@ export function SeriesStoreProvider({ children }: { children: React.ReactNode })
     setSynopsis,
     extractSynopsis,
     setEntityHistory,
+    setEntityPrivateNote,
     addEntityPicture,
     removeEntityPicture,
     extractEntityNote,
