@@ -1,21 +1,30 @@
 # kaampi Write – aktiv roadmap
 
-Datum: 2026-11-30. Godkänd W-001 inklusive dokumentation; övriga implementationer kräver respektive avgränsning och beslut.
+Datum: 2026-12-02. Stabiliseringskandidaten 1.0.323 är sammanfogad; publiceringsbygge och lokal uppdatering återstår. Övriga implementationer kräver respektive avgränsning och beslut.
 
 Se [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), [AI_STRATEGY.md](AI_STRATEGY.md) och [roadmap-ideas.md](roadmap-ideas.md).
 
 | ID | Prioritet | Uppgift | Status |
 |---|---|---|---|
-| W-001 | P1 | Fastställ utvecklingsbasen och dokumentera riktning | Pågår; GitHub inventerat, lokal verifiering blockerad |
-| W-002 | P1 | Stabilitet: Linux #28 och PR #29 | Nästa kandidat efter W-001; kontrollera aktuell main och lokal bas |
-| W-003 | P1/P2 | Harper och privata entitetsanteckningar | Avvaktar lokal inventering; återanvänd befintligt arbete |
+| W-001 | P1 | Fastställ utvecklingsbasen och dokumentera riktning | Ny gemensam main-bas etablerad; slutlig release och lokal installation återstår |
+| W-002 | P1 | Stabilitet: Linux #28 och PR #29 | Fix integrerad; Linux CI godkänd, CachyOS hos rapportören ej omtestad |
+| W-003 | P1/P2 | Harper och privata entitetsanteckningar | Integrerat och testat; Harper har tillfällig ankarsäkerhetsbegränsning |
 | W-004 | P1 | Data Protection Foundation | Planerad; separat avgränsning och samordning |
 | W-005 | P3 | RC2, integrationsgrund och Creative Exchange A | Inväntar gemensamt godkännande av etapper 0–2/A |
 | W-006 | Strategisk | AI Freedom, Transparency & Reference Implementation | ENABLE; separat 2.0-kandidat, inte aktiv implementation |
 
 P0: kritisk dataförlust/obrukbart verk. P1: stabilitet och regressioner. P2: direkt författarnytta. P3: godkänd integration. P4: större förbättringar. P5: framtida idéer. Kritiska fel kan omprioritera kön genom uttryckligt beslut.
 
-## W-001 – resultat och kvarstående verifiering
+## Stabilisering 1.0.323 – resultat 2026-12-02
+
+- Write PR #32 sammanfogad till main (`1c6ef5b`). Codex PR #2 sammanfogad (`36022c9`); Write använder exakt verifierad Codex-revision `160ebbd`.
+- Den gamla lokala arbetskatalogen har bevarats med backup; ny arbetskatalog etablerad från GitHub-bas. Slutlig installerad 1.0.323 är ännu inte verifierad.
+- Lokala Windows-tester: samtliga fem regressionstestkommandon och tio manuella desktopkontroller rapporterade godkända. npm audit rapporterade noll kända fynd för Write och Codex, även inklusive utvecklingsberoenden.
+- Linux CI [46949789259](https://github.com/kaampi/Write/actions/runs/46949789259): 1379 enhetstester godkända, AppImage byggd, 15 ytskiften i WebKitGTK utan anrop till View Transitions och godkänt starttest av extraherat AppImage. Detta är inte ett omtest på rapportörens CachyOS eller navigering i själva paketerade Tauri-fönstret.
+- Harper: automatisk ersättning är tills vidare spärrad i dokument med placeholders/Darlings; diagnostik kvarstår. Fullständig atomisk metadata/undo-verifiering återstår. Privat anteckningsfunktion testad; skydd vid avslut och alla framtida AI-vägar får fortsatt granskas.
+- Publiceringsbygget för 1.0.323 och installation av slutpaketet återstår. W-004 är nästa planerade område efter avslutad stabilisering; ingen ny implementation godkänns här.
+
+## W-001 – ursprunglig inventering (historik)
 
 GitHub-bas: main, commit 1952ac5b29c1939940a60213eb03172c8f316dc0, package.json 1.0.322 (release 25 november). Repositoryträdet har 109 test-/spec-filer under tests och e2e; ändringsloggen dokumenterar 25 E2E-prov. Senaste desktop-build för bascommit rapporterades success (Actions 45702398508). Det är inte en ny testkörning.
 
