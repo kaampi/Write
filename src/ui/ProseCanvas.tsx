@@ -72,6 +72,7 @@ type PlaceholderFormState = { at: number; note: string };
 type ActivePlaceholderState = { id: string; note: string };
 
 import { LiveProofreading } from "./LiveProofreading";
+import type { HarperDialectName } from "../proofreading/harperDialect";
 
 export function ProseCanvas({
   value,
@@ -79,6 +80,7 @@ export function ProseCanvas({
   placeholder,
   disabled,
   proofDocument,
+  proofDialect,
   highlightRare = false,
   highlightTics = false,
   highlightFacts = false,
@@ -130,6 +132,8 @@ export function ProseCanvas({
   placeholder?: string;
   disabled?: boolean;
   proofDocument?: string | undefined;
+  /** Which English the live proofreader checks against; follows the manuscript's language. */
+  proofDialect?: HarperDialectName | undefined;
   highlightRare?: boolean;
   highlightTics?: boolean;
   highlightFacts?: boolean;
@@ -691,7 +695,7 @@ export function ProseCanvas({
         offset, it only matters that *this* wrapper (.prose-wrap) stays put
         while .prose-scroll, one level in, is the thing that actually scrolls.
       */}
-      {proofDocument && !disabled && !menu && !manual && !instruct && !beat && !ask && !placeholderForm && !activePlaceholder && <LiveProofreading key={proofDocument} area={areaRef} text={value} documentId={proofDocument} anchors={[...placeholders, ...darlings]} />}
+      {proofDocument && !disabled && !menu && !manual && !instruct && !beat && !ask && !placeholderForm && !activePlaceholder && <LiveProofreading key={proofDocument} area={areaRef} text={value} documentId={proofDocument} anchors={[...placeholders, ...darlings]} {...(proofDialect ? { dialect: proofDialect } : {})} />}
       <div className="prose-fade prose-fade-top" aria-hidden="true" style={{ right: scrollbarWidth }} />
       <div className="prose-fade prose-fade-bottom" aria-hidden="true" style={{ right: scrollbarWidth }} />
       <div className="prose-scroll" ref={scrollRef}>

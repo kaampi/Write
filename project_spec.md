@@ -11794,6 +11794,48 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.323 → v1.0.324 (2026-12-06): Harper följer
+manusets engelska.** Mats frågade om Harper (den nya lokala stavnings-
+och grammatikkontrollen, som kom in i v1.0.323 från andra commits — den
+versionen har ingen egen post här) "bara finns med amerikansk engelska".
+Svaret efter läsning av koden: ja i praktiken. `harper.worker.ts` skapade
+`new LocalLinter({ binary })` utan dialekt, och Harpers dokumentation
+säger att standarden då är amerikansk, så ett brittiskt manus fick
+"colour"/"organise" markerade som fel. Appen kände redan igen brittiska/
+australiska/kanadensiska manusspråk i `englishManuscript` (för att slå på
+Harper) men skickade aldrig vidare vilken variant det var.
+
+Lösning: `src/proofreading/harperDialect.ts` (ren, utan harper.js)
+`harperDialectFor(language)` väljer American/British/Australian/
+Canadian/Indian ur språkfältet (ord eller koder som "en-GB" och "English
+(UK)"); allt ospecifikt förblir American, Harpers egen standard; en-NZ/
+en-IE/en-ZA (och motsvarande ord) mappas till British eftersom Harper
+saknar egna dialekter för dem — mitt val, noterat i koden.
+`useHarperDialect` i `harperAnalysis.ts` anropar `linter.setDialect` bara
+när dialekten ändrats. `HarperEngine.setDialect` skickar dialekten med
+varje request; workern håller reda på nuvarande dialekt. Editorn räknar
+ut dialekten ur `book.prose_language` och skickar `proofDialect` via
+`ProseCanvas` till `LiveProofreading`, vars effekt nu har dialekten som
+beroende så ett språkbyte analyserar om utan att man skriver om.
+`englishManuscript` fick även "Indian English" och "English (AU/CA/IN)",
+så Harper slås på för alla varianter den kan kontrollera.
+
+Verifierat: 10 nya/befintliga vitest mot den RIKTIGA Harper-WASM-motorn
+(brittisk accepterar "colour" och flaggar "color", amerikansk tvärtom,
+växling fram och tillbaka på samma linter, `setDialect` anropas inte när
+dialekten är oförändrad, plus mappningstester) och 3 nya Playwright-test
+i riktig webbläsare med riktig worker (amerikanskt manus får brittiska
+stavningar markerade; brittiskt manus gör det inte; byte till brittiskt
+rensar markeringarna utan omskrivning). Mutationskoll: när jag slutade
+skicka dialekten föll båda brittiska testen — det tredje klarade sig först
+(markeringarna är tomma en stund under omanalys), så det skärptes till att
+vänta in omanalysen. Totalt vitest 1387/1387, e2e 34/34, `tsc` och bygge
+rena. Inte gjort: någon egen dialektväljare i Settings (manusets språkfält
+räcker tills vidare), och ingen kontroll av Harpers dialektstöd i
+skrivbordsappen (Tauri) — samma worker, men inte provkörd där.
+
+v1.0.323 → v1.0.324.
+
 **Ändringslogg v1.0.321 → v1.0.322 (2026-11-25): API-nyckel för lokala
 servrar.** Fråga från "vår mest trogna användare", vidarebefordrad av
 Mats: "Is it possible to add API key insert fields for llama.cpp and LM

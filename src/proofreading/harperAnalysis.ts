@@ -1,4 +1,5 @@
-import type { Linter } from "harper.js";
+import { Dialect, type Linter } from "harper.js";
+import type { HarperDialectName } from "./harperDialect";
 import { validUtf16Span } from "@core/proofreading/positions";
 import type { ProofreadingDiagnostic } from "@core/proofreading/types";
 
@@ -40,4 +41,15 @@ export async function analyzeWithHarper(linter: Linter, text: string): Promise<P
     }
   } finally { for (const lints of Object.values(groups)) for (const lint of lints) lint.free(); }
   return result;
+}
+
+/**
+ * Switches `linter` to `name` and returns the dialect now in effect, doing
+ * nothing when `current` is already that dialect. `current` is what the caller
+ * last set (a new linter starts as American).
+ */
+export async function useHarperDialect(linter: Linter, name: HarperDialectName, current: HarperDialectName): Promise<HarperDialectName> {
+  if (name === current) return current;
+  await linter.setDialect(Dialect[name]);
+  return name;
 }

@@ -9,6 +9,12 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.324] - 2026-12-06
+
+### Fixed
+- Harper proofreading now checks the English the manuscript is written in. It always checked American English, so a British manuscript had "colour", "harbour" and "organise" marked as mistakes. The dialect now follows the manuscript's Prose language: American, British, Australian, Canadian or Indian English, from words ("British English") or codes ("en-GB", "English (UK)"). Plain "English" and anything unspecific stays American, as before; New Zealand, Irish and South African English use British spelling, since Harper has no dialect of their own. Changing the language re-checks the text without retyping.
+- Harper is now also switched on for manuscripts whose Prose language says "Indian English", "English (AU)", "English (CA)" or "English (IN)" (it already was for American, British, Australian and Canadian English).
+
 ## [1.0.323] - 2026-12-01
 
 ### Added

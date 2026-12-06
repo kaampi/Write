@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { HarperEngine } from "../proofreading/HarperEngine";
+import type { HarperDialectName } from "../proofreading/harperDialect";
 import type { ProofreadingDiagnostic } from "@core/proofreading/types";
 import { prepareCorrection } from "@core/proofreading/correction";
 import { applyNativeCorrection, proofreadingRangeMapper } from "./proofreadingDom";
@@ -9,8 +10,8 @@ import { useLocale } from "./i18n";
 type Hit = { diagnostic: ProofreadingDiagnostic; range: Range };
 type Menu = { hit: Hit; text: string; x: number; y: number };
 
-export function LiveProofreading({ area, text, documentId, anchors }: {
-  area: RefObject<HTMLDivElement>; text: string; documentId: string; anchors: { at: number }[];
+export function LiveProofreading({ area, text, documentId, anchors, dialect = "American" }: {
+  area: RefObject<HTMLDivElement>; text: string; documentId: string; anchors: { at: number }[]; dialect?: HarperDialectName;
 }) {
   const { messages: m } = useLocale();
   const engine = useRef<HarperEngine>();
@@ -35,6 +36,7 @@ export function LiveProofreading({ area, text, documentId, anchors }: {
         const { HarperEngine } = await import("../proofreading/HarperEngine");
         if (revision !== generation) return;
         engine.current ??= new HarperEngine();
+        engine.current.setDialect(dialect);
         const result = await engine.current.analyze({ documentId, text, revision });
         if (revision !== generation) return;
         const rangeFor = proofreadingRangeMapper(root, text);
@@ -79,7 +81,7 @@ export function LiveProofreading({ area, text, documentId, anchors }: {
       root.removeEventListener("compositionstart", start);
       root.removeEventListener("compositionend", end);
     };
-  }, [area, text, documentId]);
+  }, [area, text, documentId, dialect]);
 
   if (!menu || menu.text !== text) return null;
   const d = menu.hit.diagnostic;

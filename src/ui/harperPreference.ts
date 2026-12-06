@@ -17,5 +17,5 @@ export function setHarperPreference(enabled: boolean) {
   window.dispatchEvent(new Event(key));
 }
 export function englishManuscript(language: string) {
-  return /^(?:en(?:[-_][a-z0-9]+)*|english|engelska?|(?:american|british|australian|canadian) english|english \((?:us|uk|american|british)\))$/i.test(language.trim());
+  return /^(?:en(?:[-_][a-z0-9]+)*|english|engelska?|(?:american|british|australian|canadian|indian) english|english \((?:us|uk|au|ca|in|american|british|australian|canadian|indian)\))$/i.test(language.trim());
 }

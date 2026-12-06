@@ -128,6 +128,7 @@ import { BrainstormBoard } from "./BrainstormBoard";
 import { BusyDialog } from "./BusyDialog";
 import { ProseCanvas } from "./ProseCanvas";
 import { useHarperPreference, englishManuscript } from "./harperPreference";
+import { harperDialectFor } from "../proofreading/harperDialect";
 import { EDITOR_BACKGROUND_URLS, EDITOR_BACKGROUND_TILED, EDITOR_BACKGROUND_DARK } from "./editorBackgrounds";
 import { ProseStatsCard } from "./ProseStatsCard";
 import { FindReplaceCard, type FindHighlight, type FindLaunch } from "./FindReplaceCard";
@@ -739,6 +740,7 @@ export function Editor() {
   const [developmentalOpen, setDevelopmentalOpen] = useState(false);
   const [developmentalSetupOpen, setDevelopmentalSetupOpen] = useState(false);
   const harperOn = useHarperPreference() && englishManuscript(book.prose_language);
+  const harperDialect = harperDialectFor(book.prose_language);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiContextOpen, setAiContextOpen] = useState(false);
   const [askManuscriptOpen, setAskManuscriptOpen] = useState(false);
@@ -1959,6 +1961,7 @@ export function Editor() {
             <p className="synopsis-lede">{m.editor.synopsisLede}</p>
             <ProseCanvas
               proofDocument={harperOn ? JSON.stringify([book.id, "synopsis"]) : undefined}
+              proofDialect={harperDialect}
               value={book.synopsis}
               onChange={(next) => void store.patchBook((current) => ({ ...current, synopsis: next }))}
               formatting={book.synopsis_formatting ?? []}
@@ -2074,6 +2077,7 @@ export function Editor() {
             </div>
             <ProseCanvas
               proofDocument={harperOn ? JSON.stringify([book.id, "chapter", chapter.id]) : undefined}
+              proofDialect={harperDialect}
               value={chapter.prose}
               onChange={(next) => {
                 setStatsPassage(undefined);
