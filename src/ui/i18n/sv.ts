@@ -2974,6 +2974,7 @@ export const sv: Messages = {
     rareOff: "Ovanliga ord av",
     rareOnTitle: "Dölj ovanliga ord",
     rareOffTitle: "Markera ovanliga ord",
+    rareUnavailableTitle: "Inte tillgängligt för manusets språk än — det behöver en ordlista för det språket",
     ticsOn: "Klichéer på",
     ticsOff: "Klichéer av",
     ticsOnTitle: "Dölj AI-klingande fraser",

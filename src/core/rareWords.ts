@@ -1,4 +1,5 @@
 import { daleChall } from "dale-chall";
+import { isEnglishLanguage } from "./englishLanguage";
 import { countSyllables, entityNameTokens, normalizeWord } from "./proseStats";
 
 const WORD_RE = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
@@ -19,6 +20,17 @@ export type RareOptions = {
   /** Also treat familiar words with this many syllables as rare. */
   extraSyllables?: number;
 };
+
+/**
+ * "Uncommon words" is judged against an English word list (Dale-Chall), so it
+ * only means something for English. An unspecified language is left as it was —
+ * the app can't tell — but a manuscript that names another language gets no
+ * markings rather than nearly every word flagged. Other languages need a list of
+ * their own.
+ */
+export function rareWordsSupported(language: string): boolean {
+  return !language.trim() || isEnglishLanguage(language);
+}
 
 export function isFamiliarWord(token: string): boolean {
   const word = normalizeWord(token);

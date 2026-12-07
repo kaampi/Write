@@ -3963,6 +3963,27 @@ Slutför stabilisering först. Ingen ändring av aktiv arbetskö, inga nya beroe
 
 ---
 
+### 64. Språkpaket – ordlistor och språkdata som kan läggas till i efterhand
+
+**TODO – EXPLORE LATER.** Diskuterad 2026-12-07. Kandidat P2. Kompletterar #61 Local Thesaurus och #63 Local Writing Intelligence. Ingen godkänd implementation; ENABLE, inte spekulativ infrastruktur.
+
+Bakgrund: stödet för språk bygger i dag på data som medföljer appen (gränssnittstexter sv/nb/en, inbyggda citat- och replikstreckskonventioner) eller på operativsystemet (stavning). Harper är bara engelska, och den engelska Harper-motorn väger cirka 20,6 MB av en frontend på 38 MB (mätt i bygget 1.0.324). "Ovanliga ord" bygger på en engelsk lista (Dale-Chall). En fransk, tysk eller svensk användare ska kunna få samma sorts stöd som en engelsk, utan att alla bär med sig data för alla språk.
+
+Riktning (att utvärdera, inte beslutat):
+- **Språkpaket som data, tillagda efteråt.** Vad ett språk ger styrs av ett litet gränssnitt: vilka av stavningsordlista, synonymer, frekvenslista ("kända ord"), böjningsdata och eventuell grammatik som finns. Saknas något ska appen tydligt säga det i stället för att falla tillbaka på engelska.
+- **Import först.** Användaren hämtar ett paket från originalkällan (till exempel fria LibreOffice-/Hunspell-/MyThes-resurser, eller öppna språkresurser som Språkbankens) och importerar filen i Write, på samma sätt som en backup. Inget nätverksanrop från appen. Write rekommenderar och länkar; en kuraterad lista med namn, version, licens, länk och kontrollsumma gör rekommendationen verifierbar.
+- **Nedladdning i appen är ett separat beslut.** Om det införs ska det vara en uttrycklig, användarstartad knapp som anger vilken server som kontaktas och att inget ur manuset skickas, aldrig i bakgrunden. Den ska **inte** kopplas till AI-lägena (W-006): ett lexikon är inte AI, och läget "Utan AI" ska ha tillgång till lokala hjälpmedel. En nedladdning är ett eget beteende gentemot löftet att inget lämnar datorn och kräver ett eget avgörande.
+- **Säker import.** LibreOffice-tillägg (`.oxt`) är zip-filer som kan innehålla annat än ordlistor, till exempel makron eller körbar kod. Läs bara kända filtyper (ordlistor, synonymlistor), ignorera allt annat, kör aldrig något, begränsa storlek och antal filer. Första versionen bör vara ren data; paket som innehåller körbar kod (till exempel en WASM-motor) kräver äkthetskontroll och bör inte ingå först.
+- **Licenser per paket.** Resurserna har olika villkor (till exempel LGPL för Hunspell-ordlistan "Den stora svenska ordlistan" i nuvarande version, CC BY 4.0 för Swesaurus och SALDO i Språkbankens nuvarande lista; äldre utgåvor kan ha andra villkor). Kontrollera villkoren för den exakta version som rekommenderas; visa källa och licens i appen. Detta är ingen juridisk bedömning.
+- **Vad LibreOffice-paketen inte täcker:** frekvenslistor, böjningsdata för synonymer och grammatik. De behöver andra öppna källor. Stavning ger minst nytta eftersom operativsystemet redan stavningskontrollerar; synonymer (#61) och frekvenslistor ger mest. Verifiera per språk om en synonymlista finns i MyThes-format.
+- **Böjning på svenska** är den svåra delen: ett synonymförslag måste få rätt form. SALDO:s morfologi är den naturliga källan men är mycket stor (cirka 242 MB enligt Språkbankens lista) och kräver en förbehandlad, mindre variant.
+
+Första konkreta steg när det blir aktuellt: gör luckan för andra språk tydlig (se 1.0.325: "ovanliga ord" stängs av för språk utan lista) och låt den första verkliga andra-språks-funktionen (till exempel svenska synonymer eller en svensk frekvenslista) avgöra paketformatet. Fransk och tysk resursinventering är inte gjord.
+
+Ingen förändring av aktiv arbetskö, inga nya beroenden eller programändringar genom denna TODO.
+
+---
+
 ## Medvetet nedprioriterat just nu (inte avvisat)
 
 - **Mer polish på illustrationsbiblioteket och Publish-exporterna.**

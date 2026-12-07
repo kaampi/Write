@@ -129,6 +129,7 @@ import { BusyDialog } from "./BusyDialog";
 import { ProseCanvas } from "./ProseCanvas";
 import { useHarperPreference, englishManuscript } from "./harperPreference";
 import { harperDialectFor } from "../proofreading/harperDialect";
+import { rareWordsSupported } from "@core/rareWords";
 import { EDITOR_BACKGROUND_URLS, EDITOR_BACKGROUND_TILED, EDITOR_BACKGROUND_DARK } from "./editorBackgrounds";
 import { ProseStatsCard } from "./ProseStatsCard";
 import { FindReplaceCard, type FindHighlight, type FindLaunch } from "./FindReplaceCard";
@@ -297,6 +298,7 @@ function StatsTrigger({
   words,
   highlighting,
   onToggleHighlight,
+  rareUnavailable = false,
   ticsHighlighting,
   onToggleTics,
   factsHighlighting,
@@ -305,6 +307,8 @@ function StatsTrigger({
   words: number;
   highlighting: boolean;
   onToggleHighlight: () => void;
+  /** The manuscript's language has no word list for "uncommon words" — the toggle is off and says why. */
+  rareUnavailable?: boolean;
   ticsHighlighting: boolean;
   onToggleTics: () => void;
   factsHighlighting?: boolean;
@@ -319,7 +323,8 @@ function StatsTrigger({
         className={highlighting ? "stats-trigger is-on" : "stats-trigger"}
         onClick={onToggleHighlight}
         aria-pressed={highlighting}
-        title={highlighting ? m.stats.rareOnTitle : m.stats.rareOffTitle}
+        disabled={rareUnavailable}
+        title={rareUnavailable ? m.stats.rareUnavailableTitle : highlighting ? m.stats.rareOnTitle : m.stats.rareOffTitle}
       >
         <span className="stats-trigger-label">{highlighting ? m.stats.rareOn : m.stats.rareOff}</span>
       </button>
@@ -752,6 +757,8 @@ export function Editor() {
   const [aiFree, setAiFree] = useState(readAiFreeMode);
   useEffect(() => subscribeAiFreeMode(setAiFree), []);
   const [highlightRare, setHighlightRare] = useState(false);
+  const rareSupported = rareWordsSupported(book.prose_language);
+  const rareActive = highlightRare && rareSupported;
   const [highlightTics, setHighlightTics] = useState(false);
   const [highlightFacts, setHighlightFacts] = useState(false);
   const [dragChapterId, setDragChapterId] = useState<string | null>(null);
@@ -1853,7 +1860,8 @@ export function Editor() {
               <>
                 <StatsTrigger
                   words={countWords(book.brainstorm)}
-                  highlighting={highlightRare}
+                  highlighting={rareActive}
+                  rareUnavailable={!rareSupported}
                   onToggleHighlight={() => {
                     setHighlightRare((on) => !on);
                     setHighlightTics(false);
@@ -1974,7 +1982,7 @@ export function Editor() {
               }
               placeholder={m.editor.synopsisPlaceholder}
               disabled={busy !== null}
-              highlightRare={highlightRare}
+              highlightRare={rareActive}
               highlightTics={highlightTics}
               highlightFacts={highlightFacts}
               names={names}
@@ -1995,7 +2003,8 @@ export function Editor() {
               <div className="manuscript-foot-inner">
                 <StatsTrigger
                   words={countWords(book.synopsis)}
-                  highlighting={highlightRare}
+                  highlighting={rareActive}
+                  rareUnavailable={!rareSupported}
                   onToggleHighlight={() => {
                     setHighlightRare((on) => !on);
                     setHighlightTics(false);
@@ -2113,7 +2122,7 @@ export function Editor() {
               bodyColorLight={book.body_color_light}
               placeholder={chapter.brief.trim() || m.editor.chapterPlaceholder}
               disabled={busy !== null}
-              highlightRare={highlightRare}
+              highlightRare={rareActive}
               highlightTics={highlightTics}
               highlightFacts={highlightFacts}
               names={names}
@@ -2169,7 +2178,8 @@ export function Editor() {
               <div className="manuscript-foot-inner">
                 <StatsTrigger
                   words={countWords(chapter.prose)}
-                  highlighting={highlightRare}
+                  highlighting={rareActive}
+                  rareUnavailable={!rareSupported}
                   onToggleHighlight={() => {
                     setHighlightRare((on) => !on);
                     setHighlightTics(false);
@@ -2401,7 +2411,7 @@ export function Editor() {
         <ProseStatsCard
           text={pageText}
           names={names}
-          highlighting={highlightRare}
+          highlighting={rareActive}
           onHighlight={() => setHighlightRare(true)}
           onSuggestSplit={(sentence, signal) => store.suggestSentenceSplit(sentence, signal)}
           onSuggestBreak={(paragraph, signal) => store.suggestParagraphBreak(paragraph, signal)}

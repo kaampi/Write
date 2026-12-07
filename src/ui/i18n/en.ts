@@ -2987,6 +2987,7 @@ export const en = {
     rareOff: "Rare off",
     rareOnTitle: "Hide uncommon words",
     rareOffTitle: "Mark uncommon words",
+    rareUnavailableTitle: "Not available for this manuscript's language yet — it needs a word list for that language",
     ticsOn: "Clichés on",
     ticsOff: "Clichés off",
     ticsOnTitle: "Hide AI-sounding phrases",

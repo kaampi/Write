@@ -9,6 +9,15 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.325] - 2026-12-07
+
+### Fixed
+- "Uncommon words" (the RARE toggle) no longer marks nearly every word in a manuscript written in a language other than English. It is judged against an English word list, so the toggle is now switched off, with an explanation, when the manuscript's Prose language names another language (Swedish, Norwegian, German …). An empty or English Prose language behaves as before.
+
+### Added
+- Tests for the data-protection work (W-004), covering Codex's joint check: an approved, pending Core transfer survives a restart and is sent once with the latest manuscript; a backup restored on another installation sends nothing and adopts the link Core already confirmed; Core's answer never overwrites a local choice still waiting to be sent; and a restored book whose series is missing here pauses sharing instead of sending. One test records, without endorsing it, that restoring an older backup over a manuscript that is already shared currently publishes the restored text to its readers — an open decision in `ACTIVE_ROADMAP.md`. No app behavior changed for these.
+- Two end-to-end tests for the language handling of "uncommon words". Idea #64 (language packs) is written down in `roadmap-ideas.md`.
+
 ## [1.0.324] - 2026-12-06
 
 ### Fixed

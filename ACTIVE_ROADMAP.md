@@ -9,7 +9,7 @@ Se [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), [AI_STRATEGY.md](AI_STRATEGY.md) 
 | W-001 | P1 | Fastställ utvecklingsbasen och dokumentera riktning | Ny gemensam main-bas etablerad; slutlig release och lokal installation återstår |
 | W-002 | P1 | Stabilitet: Linux #28 och PR #29 | Fix integrerad; Linux CI godkänd, CachyOS hos rapportören ej omtestad |
 | W-003 | P1/P2 | Harper och privata entitetsanteckningar | Integrerat och testat; Harper har tillfällig ankarsäkerhetsbegränsning. 1.0.324: Harper följer manusets engelska (se uppdatering 2026-12-07) |
-| W-004 | P1 | Data Protection Foundation | Planerad; separat avgränsning och samordning |
+| W-004 | P1 | Data Protection Foundation | Påbörjad 2026-12-07: läsande inventering och prov i Write (se uppdatering 2026-12-07 – W-004); rättningar endast där prov visar en lucka |
 | W-005 | P3 | RC2, integrationsgrund och Creative Exchange A | Inväntar gemensamt godkännande av etapper 0–2/A |
 | W-006 | Strategisk | AI Freedom, Transparency & Reference Implementation | ENABLE; separat 2.0-kandidat, inte aktiv implementation |
 
@@ -41,6 +41,29 @@ Endast faktauppdatering; ingen prioritering, riktning eller godkännande har än
 1. **W-005 A, mottagare:** Utvecklingsplanen anger "redigerbart Brainstorm-kort i befintligt Write-manus; inget nytt manus". Det underlag som gavs (ett "idémanus" som importeras och öppnas i Brainstorm) beskriver i stället ett importerat manus. Vilket gäller? Etappbeskrivning och godkännande krävs enligt planen före implementation; själva exportfilen från Explore (kind, format, kortets struktur) har inte lämnats.
 2. **W-006 och ordning mot W-004:** En användare har efterfrågat valfri extern AI (moln) och profiler per anslutning med modell per uppgift (skriva/granska/översätta) samt fritt modell-ID. Det ligger inom W-006 (ENABLE, inte aktiv). Ska något av det, till exempel profiler och fritt modell-ID som del av W-006:s återanvändning av providerarkitekturen, tidigareläggas, eller vänta på W-004? Fråga till Codex-gänget: får delad data (Story Bible, seriefakta via Codex) skickas till en extern leverantör, eller kräver det eget samtycke?
 3. **Möjlig bugg, ej prioriterad:** En testare rapporterar fel i analys- och redigeringsfunktioner när Write är kopplad till Strata (OpenAI-kompatibel). Felmeddelande, funktioner och modell efterfrågas; kan gälla fler än en användare.
+
+## Uppdatering 2026-12-07 – W-004 påbörjad (inventering och prov)
+
+Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk Core-transport, rättningar endast där prov visar en lucka. Ingen Codex-kod rörs.
+
+**Codex svar (återgivet av produktägaren 2026-12-07):** W-004 ligger först enligt roadmapen; från Codex-sidan finns inget beroende som kräver att moln-AI eller anslutningsprofiler tidigareläggs. Gemensamt prov för W-004: en godkänd, väntande överföring går att återuppta efter omstart, medan en återställd backup kan visa en redan bekräftad länk utan att skicka en gammal begäran. Obesvarat: om delad data (Story Bible, seriefakta via Codex) får skickas till en extern leverantör (W-006).
+
+**Backupmatris (läst ur koden och verifierad med prov där det anges)**
+
+| Data | Lagring | I manuskriptbackup | Vid återställning på annan installation |
+|---|---|---|---|
+| Book (manus) | IndexedDB `storybook-ai` / `books` | Ja, format 1 och 2 (format 1 provas; nyare format avvisas; Explore-kortfil avvisas) | Sparas; frågar innan ersättning om samma id finns |
+| Series | IndexedDB, store `series` | Nej (Book bär bara `series_id`) | Saknad serie flaggas i gränssnittet; delat manus pausar med fel "Resolve the missing series…" och behåller valet (provat) |
+| Delningsval (Sandbox/Comic) | IndexedDB `storybook-core-sharing` | Nej | Inget val finns; inget skickas; Cores faktiska behörigheter adopteras när Core-dialogen öppnas (provat) |
+| Core privata ögonblicksbilder (kö) | IndexedDB `storybook-core-outbox` | Nej | Ej inventerat i detalj |
+| Illustrationsstilar | IndexedDB, store `illustration_styles` | Ej undersökt | Ej inventerat |
+| Anslutning, API-nyckel, modellval, anslutningsprofiler | localStorage (enhetslokalt) | Nej, avsiktligt | Anges om på ny installation |
+
+**Provresultat:** Båda halvorna av Codex gemensamma prov håller redan i Writes del: väntande överföring överlever omstart och skickas en gång med senaste manus (sändningen laddar om vid sändtillfället, ingen gammal begäran ligger i kön); en återställd backup på annan installation skickar inget och adopterar Cores bekräftade länk, och Cores svar skriver aldrig över ett väntande lokalt val. 9 nya prov i `tests/persistence/core-restore-sharing.test.ts`.
+
+**Fynd, ej åtgärdat – beslut behövs:** Att återställa en äldre backup över ett manus som redan delas publicerar den återställda, äldre texten till läsarna (återställningen går via samma `save` som markerar det väntande). Det är inte en gammal begäran men gammalt innehåll. Alternativ: publicera tyst (nuvarande), fråga först (rekommenderas), eller låt läsarna behålla den nyare versionen tills författaren uttryckligen delar om. Ett karakteriseringsprov dokumenterar nuvarande beteende och ska ändras tillsammans med beslutet.
+
+**Återstår inom W-004:** inventera Core privata ögonblicksbilder och illustrationsstilar, ytterligare äldre backupformat, synlig recovery för inkompatibla poster, återställning på annan installation med faktisk Core.
 
 ## W-001 – ursprunglig inventering (historik)
 

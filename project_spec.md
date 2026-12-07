@@ -11794,6 +11794,60 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.324 → v1.0.325 (2026-12-07): W-004-prov, ovanliga
+ord för andra språk, idé #64.** Mats sa "Kör" på mitt förslag efter att
+Codex svarat att de inte har något beroende som kräver att moln-AI eller
+anslutningsprofiler tidigareläggs, och att deras gemensamma prov för W-004
+är: en godkänd, väntande överföring går att återuppta efter omstart, medan
+en återställd backup kan visa en redan bekräftad länk utan att skicka en
+gammal begäran. W-004 ligger först enligt `ACTIVE_ROADMAP.md`.
+
+W-004 (läsande inventering + prov, inga appändringar). Tre fakta ur
+`CoreSharingOutbox.ts`: valet (`readers`, `pending`, `token`) ligger i en
+egen IndexedDB (`storybook-core-sharing`) och överlever alltså omstart;
+sändningen laddar om manuset vid sändtillfället, så ingen gammal begäran
+ligger i kön; `reconcile` tar över Cores behörigheter bara när inget lokalt
+val väntar och bara om token är oförändrad. Nya tester i
+`tests/persistence/core-restore-sharing.test.ts` (9): omstart (ny outbox
+över samma IndexedDB) återupptar och skickar en gång med senaste text, även
+efter ett misslyckat försök däremellan; återställd backup på annan
+installation skickar inget och adopterar Cores länk; Cores svar skriver inte
+över väntande lokalt val; föråldrad token ignoreras; okänd läsare avvisas;
+saknad serie pausar delningen med ett tydligt fel och behåller valet. Båda
+Codex-halvorna höll redan i Writes del. Mutationskoll: när jag tog bort
+`!current?.pending`-skyddet i `reconcile` föll testet för överskrivning.
+
+Fynd att besluta om (INTE ändrat): att återställa en äldre backup över ett
+manus som redan delas går via `BookRepository.save` som markerar det
+väntande, så den ÅTERSTÄLLDA, äldre texten publiceras till läsarna. Det är
+inte en gammal begäran (sändningen laddar om vid sändtillfället) men det är
+gammalt innehåll. Ett karakteriseringstest dokumenterar beteendet och
+märks uttryckligen som "inte ett stöd"; ska beteendet ändras (fråga först)
+ändras testet med det. Min rekommendation var att fråga; beslutet är
+produktägarens.
+
+Liten rättning: "ovanliga ord" (RARE) bygger på den engelska Dale-Chall-
+listan (kontrollerat: "the" och "house" finns med, "och", "hus", "kärlek"
+inte), så ett svenskt manus fick nästan varje ord markerat. Nu stängs
+knappen av, med förklaring, när manusets Prose language namnger ett annat
+språk än engelska; tomt eller engelskt språk beter sig som förut.
+`isEnglishLanguage` flyttades till `src/core/englishLanguage.ts` och delas
+med Harper (`englishManuscript` är nu ett alias). Inte ändrat: Stats-
+panelens "Vocabulary"-mått bygger på samma engelska lista och är inte
+gated; och en svensk manus med TOMT språkfält markeras fortfarande fel
+(appen kan inte avgöra språket). Idé #64 (språkpaket) skrevs ner i
+`roadmap-ideas.md`: import först, nedladdning som separat beslut och inte
+kopplad till AI-lägena, säker import av `.oxt` (bara kända filtyper),
+licenser per paket. Observation: `roadmap-ideas.md` har ett äldre avsnitt
+"Cloud-modellstöd ... Explicit uteslutet ... för alltid" som motsäger
+W-006 ("kandidat"); jag ändrade det inte.
+
+Verifierat: vitest 1399/1399, e2e 36/36, `tsc` och bygge rena, 2 nya
+e2e-tester för ovanliga ord. Roadmapen uppdaterades (W-004 påbörjad, Codex
+svar återgivet som deras utsaga, öppna beslut).
+
+v1.0.324 → v1.0.325.
+
 **Ändringslogg v1.0.323 → v1.0.324 (2026-12-06): Harper följer
 manusets engelska.** Mats frågade om Harper (den nya lokala stavnings-
 och grammatikkontrollen, som kom in i v1.0.323 från andra commits — den

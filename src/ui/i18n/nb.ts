@@ -2974,6 +2974,7 @@ export const nb: Messages = {
     rareOff: "Sjeldne ord av",
     rareOnTitle: "Skjul uvanlige ord",
     rareOffTitle: "Merk uvanlige ord",
+    rareUnavailableTitle: "Ikke tilgjengelig for manusets språk ennå — det trenger en ordliste for det språket",
     ticsOn: "Klisjeer på",
     ticsOff: "Klisjeer av",
     ticsOnTitle: "Skjul AI-klingende fraser",
