@@ -8,7 +8,7 @@ Se [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), [AI_STRATEGY.md](AI_STRATEGY.md) 
 |---|---|---|---|
 | W-001 | P1 | Fastställ utvecklingsbasen och dokumentera riktning | Ny gemensam main-bas etablerad; slutlig release och lokal installation återstår |
 | W-002 | P1 | Stabilitet: Linux #28 och PR #29 | Fix integrerad; Linux CI godkänd, CachyOS hos rapportören ej omtestad |
-| W-003 | P1/P2 | Harper och privata entitetsanteckningar | Integrerat och testat; Harper har tillfällig ankarsäkerhetsbegränsning |
+| W-003 | P1/P2 | Harper och privata entitetsanteckningar | Integrerat och testat; Harper har tillfällig ankarsäkerhetsbegränsning. 1.0.324: Harper följer manusets engelska (se uppdatering 2026-12-07) |
 | W-004 | P1 | Data Protection Foundation | Planerad; separat avgränsning och samordning |
 | W-005 | P3 | RC2, integrationsgrund och Creative Exchange A | Inväntar gemensamt godkännande av etapper 0–2/A |
 | W-006 | Strategisk | AI Freedom, Transparency & Reference Implementation | ENABLE; separat 2.0-kandidat, inte aktiv implementation |
@@ -23,6 +23,24 @@ P0: kritisk dataförlust/obrukbart verk. P1: stabilitet och regressioner. P2: di
 - Linux CI [46949789259](https://github.com/kaampi/Write/actions/runs/46949789259): 1379 enhetstester godkända, AppImage byggd, 15 ytskiften i WebKitGTK utan anrop till View Transitions och godkänt starttest av extraherat AppImage. Detta är inte ett omtest på rapportörens CachyOS eller navigering i själva paketerade Tauri-fönstret.
 - Harper: automatisk ersättning är tills vidare spärrad i dokument med placeholders/Darlings; diagnostik kvarstår. Fullständig atomisk metadata/undo-verifiering återstår. Privat anteckningsfunktion testad; skydd vid avslut och alla framtida AI-vägar får fortsatt granskas.
 - Publiceringsbygget för 1.0.323 och installation av slutpaketet återstår. W-004 är nästa planerade område efter avslutad stabilisering; ingen ny implementation godkänns här.
+
+## Uppdatering 2026-12-07 – 1.0.324 och öppna beslut
+
+Endast faktauppdatering; ingen prioritering, riktning eller godkännande har ändrats här.
+
+**Levererat sedan 1.0.323**
+- **1.0.324 (W-003, Harper):** Harper kontrollerar nu den engelska varianten som anges i manusets Prose language: amerikansk, brittisk, australisk, kanadensisk eller indisk (ord som "British English" eller koder som `en-GB`, `English (UK)`). Tidigare kontrollerades alltid amerikansk engelska, så brittiska stavningar som "colour" markerades som fel. Ospecificerat eller bara "English" förblir amerikansk. en-NZ, en-IE och en-ZA använder brittisk stavning, eftersom Harper saknar egna dialekter för dem. Byte av språk analyserar om texten utan omskrivning. Verifierat med Harper-WASM i enhetstester och i riktig webbläsare (Playwright); mutationskontrollerat. **Ej provkört i skrivbordsappen (Tauri).** Den tillfälliga ankarsäkerhetsbegränsningen (ingen automatisk ersättning i dokument med placeholders/Darlings) är oförändrad.
+- **Bygge och taggar:** Taggen `v1.0.323` finns (`b571fc9`) och `v1.0.324` finns (`4b2e0b4`). Actions-listan visar grönt "Desktop build" för sammanfogningen av PR #32 (#310) och för 1.0.324 (#311). Releasesidan och installationsfilerna är inte kontrollerade i denna uppdatering, och den lokala installationen av 1.0.323 är fortfarande inte verifierad.
+- **Utöver W-nummer (utvecklingsarbete i Write sedan 1.0.305, ej godkännanden av nya spår):** API-nyckel för lokala servrar (1.0.322, valfri Bearer-token, lagras lokalt per sparad anslutning), uppdelning av `BookStore.tsx` (3 786 → cirka 1 060 rader) och en Playwright-svit. Lagringsformatet (`BookSchema.ts`, `src/persistence`) och Codex-exporten (`manuscriptAppExport.ts`) ändrades inte av detta arbete.
+
+**Observerat, ingen åtgärd gjord**
+- Att importera en manuskriptbackup (`kind: "storybook-ai.manuscript"`) med **noll kapitel** via Files → Import a backup… ger en tom sida: schemat tillåter en tom kapitellista men editorn visar ingenting utan kapitel (`Editor.tsx`: `if (!chapter) return null`). Ett manus med ett tomt kapitel och Brainstorm-kort öppnas däremot direkt i Brainstorm. Relevant för W-005 A, men gäller Write oberoende av A. Ingen prioritet satt.
+- Write avvisar uttryckligen Explores kortfiler (`kind: "ai-sandbox-library"`) vid import.
+
+**Beslut som väntar på produktägaren**
+1. **W-005 A, mottagare:** Utvecklingsplanen anger "redigerbart Brainstorm-kort i befintligt Write-manus; inget nytt manus". Det underlag som gavs (ett "idémanus" som importeras och öppnas i Brainstorm) beskriver i stället ett importerat manus. Vilket gäller? Etappbeskrivning och godkännande krävs enligt planen före implementation; själva exportfilen från Explore (kind, format, kortets struktur) har inte lämnats.
+2. **W-006 och ordning mot W-004:** En användare har efterfrågat valfri extern AI (moln) och profiler per anslutning med modell per uppgift (skriva/granska/översätta) samt fritt modell-ID. Det ligger inom W-006 (ENABLE, inte aktiv). Ska något av det, till exempel profiler och fritt modell-ID som del av W-006:s återanvändning av providerarkitekturen, tidigareläggas, eller vänta på W-004? Fråga till Codex-gänget: får delad data (Story Bible, seriefakta via Codex) skickas till en extern leverantör, eller kräver det eget samtycke?
+3. **Möjlig bugg, ej prioriterad:** En testare rapporterar fel i analys- och redigeringsfunktioner när Write är kopplad till Strata (OpenAI-kompatibel). Felmeddelande, funktioner och modell efterfrågas; kan gälla fler än en användare.
 
 ## W-001 – ursprunglig inventering (historik)
 
