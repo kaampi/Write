@@ -172,15 +172,16 @@ describe("a restored backup and Core's already confirmed link", () => {
 
 describe("restoring an older backup over a manuscript that is already shared", () => {
   /**
-   * CHARACTERIZATION, not an endorsement. Restoring goes through
-   * BookRepository.save like any other save, and that marks an already shared
-   * manuscript pending — so the restored (older) text is what gets published to
-   * the readers. It is not a stale request: the send reloads the manuscript at
-   * send time. Whether the restore should publish silently, ask first, or leave
-   * the readers on the newer version is an open product decision (see
-   * ACTIVE_ROADMAP.md, W-004). If that changes, change this test with it.
+   * DATA LAYER, by design. Restoring goes through BookRepository.save like any
+   * other save, and sharing mirrors every save — so the restored (older) text is
+   * what reaches the readers. It is not a stale request: the send reloads the
+   * manuscript at send time. The decision (2026-12-07) was to ASK FIRST, and that
+   * lives in the UI: replacing a shared manuscript names who also sees the
+   * restored version before anything is written (BookStore.tsx,
+   * replaceConfirmMessage; e2e/restore-shared.spec.ts). This test only pins the
+   * layer underneath.
    */
-  it("currently queues the restored, older text for the readers", async () => {
+  it("queues the restored, older text for the readers, because sharing mirrors every save", async () => {
     const outbox = new CoreSharingOutbox(indexedDB);
     const books = new BookRepository(indexedDB, outbox);
     const series = new SeriesRepository(indexedDB);

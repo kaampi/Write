@@ -9,6 +9,14 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.326] - 2026-12-08
+
+### Changed
+- Replacing a manuscript with an older copy now asks first when that manuscript is shared with another kaampi app. Restoring a backup file over a manuscript in your library, or restoring a kaampi Codex version over the open one, already asked "Replace …?"; for a manuscript shared with kaampi Explore or kaampi Comic the question now says who else is affected and that the restored version will be sent to them, because sharing mirrors every save. Cancelling changes nothing. A manuscript that is not shared gets the same question as before.
+
+### Added
+- Tests for the data-protection work (W-004): what the app already does with a stored manuscript it cannot read (it is left off the shelf without any sign, but never deleted or rewritten), and the new shared-manuscript question, in the browser. No other app behavior changed.
+
 ## [1.0.325] - 2026-12-07
 
 ### Fixed

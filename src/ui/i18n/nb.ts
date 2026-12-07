@@ -120,6 +120,7 @@ export const nb: Messages = {
     delete: "Slett",
     deleteConfirm: "Slett “{title}”? Dette kan ikke angres.",
     replaceConfirm: "Erstatt “{title}” med denne sikkerhetskopien? Alt som er skrevet siden den filen går tapt.",
+    replaceSharedConfirm: "“{title}” deles med {readers}. Å erstatte det med denne versjonen erstatter også det de ser: den gjenopprettede versjonen sendes til dem. Alt som er skrevet siden da går tapt. Erstatt “{title}”?",
     languageVersionUnset: "Navnløst språk",
     chapters: { one: "{count} kapittel", other: "{count} kapitler" },
     facts: { one: "{count} låst faktum", other: "{count} låste fakta" },

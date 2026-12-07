@@ -180,3 +180,23 @@ export function activeReader(book: Book, surface: EditorSurface, chapterId: stri
   const chapter = book.chapters.find((item) => item.id === chapterId);
   return resolveReader(book, chapter);
 }
+
+/** The sibling apps a manuscript can be shared with, as the Core panel names them. Brand names, not translated. */
+const SHARE_READER_NAMES: Record<string, string> = { sandbox: "kaampi Explore", comic: "kaampi Comic" };
+
+/**
+ * The question asked before a manuscript in the library is replaced by an older
+ * copy (a backup file, or a version from kaampi Codex). Sharing mirrors every
+ * save, so replacing a shared manuscript also replaces what its readers see —
+ * say so, naming them, instead of letting an older text reach them unannounced.
+ * `replaceConfirm` / `replaceSharedConfirm` are the two texts (`{title}`, `{readers}`).
+ */
+export function replaceConfirmMessage(
+  texts: { replaceConfirm: string; replaceSharedConfirm: string },
+  title: string,
+  sharedWith: readonly string[]
+): string {
+  const text = sharedWith.length === 0 ? texts.replaceConfirm : texts.replaceSharedConfirm;
+  const readers = sharedWith.map((reader) => SHARE_READER_NAMES[reader] ?? reader).join(", ");
+  return text.replaceAll("{title}", title).replaceAll("{readers}", readers);
+}

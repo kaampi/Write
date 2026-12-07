@@ -120,6 +120,7 @@ export const sv: Messages = {
     delete: "Radera",
     deleteConfirm: "Radera “{title}”? Det går inte att ångra.",
     replaceConfirm: "Ersätt “{title}” med den här säkerhetskopian? Allt som skrivits sedan den filen går förlorat.",
+    replaceSharedConfirm: "“{title}” delas med {readers}. Att ersätta det med den här versionen ersätter också det de ser: den återställda versionen skickas till dem. Allt som skrivits sedan dess går förlorat. Ersätt “{title}”?",
     languageVersionUnset: "Namnlöst språk",
     chapters: { one: "{count} kapitel", other: "{count} kapitel" },
     facts: { one: "{count} låst faktum", other: "{count} låsta fakta" },

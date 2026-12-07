@@ -1559,6 +1559,7 @@ export const en = {
     delete: "Delete",
     deleteConfirm: "Delete “{title}”? This cannot be undone.",
     replaceConfirm: "Replace “{title}” with this backup? Anything written since that backup will be lost.",
+    replaceSharedConfirm: "“{title}” is shared with {readers}. Replacing it with this version also replaces what they see: the restored version will be sent to them. Anything written since then will be lost. Replace “{title}”?",
     languageVersionUnset: "Untitled language",
     chapters: { one: "{count} chapter", other: "{count} chapters" },
     facts: { one: "{count} locked fact", other: "{count} locked facts" },

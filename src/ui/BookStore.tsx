@@ -24,7 +24,7 @@ import { type Darling } from "@core/darlings";
 import { nowIso } from "@core/ids";
 import { mergeInheritedFacts, type NarrativeFact } from "@core/NarrativeFact";
 import { BookNotFoundError, BookRepository } from "@persistence/Repository";
-import { coreBookSink, coreSnapshotOutbox, flushCoreSnapshots } from "@persistence/CoreSharingRuntime";
+import { coreBookSink, coreSharingOutbox, coreSnapshotOutbox, flushCoreSnapshots } from "@persistence/CoreSharingRuntime";
 import type { CoreBookRevision } from "@core/coreRevisionRestore";
 import { persistCoreImport, persistCoreRestore } from "@core/coreRestoreWorkflow";
 import { corePrivateRevision, corePrivateVersions } from "@persistence/CoreDesktopTransport";
@@ -33,7 +33,7 @@ import { ManuscriptBackupError, parseManuscriptBackup } from "@core/manuscriptBa
 import { forgetLastJsonBackup, recordLastJsonBackup } from "./jsonBackupStamp";
 import { type PromptDebugEntry, type PromptDebugMessage, type PromptOperation, type PromptDebugTarget } from "./promptDebug";
 import { BookStoreContext, type BookStoreValue, type Busy } from "./useBookStore";
-import { format, getMessages, STORE_ERROR } from "./i18n";
+import { getMessages, STORE_ERROR } from "./i18n";
 import { useModelSettings } from "./bookStore/useModelSettings";
 import type { AiContext } from "./bookStore/aiContext";
 import { useConversationActions } from "./bookStore/useConversationActions";
@@ -41,7 +41,16 @@ import { useReviewActions } from "./bookStore/useReviewActions";
 import { useWritingActions } from "./bookStore/useWritingActions";
 import { useFacts } from "./bookStore/useFacts";
 import { useSurfaceNavigation } from "./bookStore/useSurfaceNavigation";
-import { LAST_BOOK_KEY, lastPositionKey, readLastPosition, withViewTransition } from "./bookStore/helpers";
+import { LAST_BOOK_KEY, lastPositionKey, readLastPosition, replaceConfirmMessage, withViewTransition } from "./bookStore/helpers";
+
+/** Which sibling apps a manuscript is currently shared with — empty when it is private, or when that cannot be read (the plain question is then asked, as before). */
+async function sharedWith(bookId: string): Promise<string[]> {
+  try {
+    return (await coreSharingOutbox.choice(bookId)).readers;
+  } catch {
+    return [];
+  }
+}
 
 export function BookStoreProvider({ children }: { children: React.ReactNode }) {
   const repo = useMemo(() => new BookRepository(undefined, coreBookSink), []);
@@ -235,7 +244,7 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
     if (!current || source.workspace.project_id !== current.id) throw new Error("The kaampi Codex version belongs to another manuscript");
     if (busy) throw new Error("Wait for the current operation before restoring a manuscript");
     const availableSeriesIds = new Set((await seriesRepo.list()).map(item => item.id));
-    if (mode === "same-book" && !window.confirm(format(getMessages().home.replaceConfirm, { title: current.title }))) return false;
+    if (mode === "same-book" && !window.confirm(replaceConfirmMessage(getMessages().home, current.title, await sharedWith(current.id)))) return false;
 
     await flushSave(current);
     const restored = await persistCoreRestore(source, mode, {
@@ -668,7 +677,7 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
           return;
         }
       }
-      if (exists && !window.confirm(format(getMessages().home.replaceConfirm, { title: backup.book.title }))) return;
+      if (exists && !window.confirm(replaceConfirmMessage(getMessages().home, backup.book.title, await sharedWith(backup.book.id)))) return;
       const current = bookRef.current;
       if (current && current.id !== backup.book.id) {
         if (saveTimer.current !== null) {

@@ -11794,6 +11794,53 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.325 → v1.0.326 (2026-12-08): Fråga först vid
+återställning över delat manus; W-004 fortsätter.** Mats beslut på mitt
+fynd från v1.0.325: "Fråga först vid återställning, fortsätt med W-004".
+
+Beslutet och dess form. Delningen speglar varje sparning, så att ersätta ett
+delat manus ersätter också det läsarna ser. Det finns därför ingen
+meningsfull mellanväg som "publicera inte" (nästa vanliga redigering skulle
+ändå skicka den återställda texten); det ärliga är en tydlig fråga innan
+något skrivs. `replaceConfirmMessage` i `bookStore/helpers.ts` väljer
+mellan den vanliga frågan och en ny (`home.replaceSharedConfirm`, en/sv/nb)
+som namnger läsarna (kaampi Explore / kaampi Comic) och säger att den
+återställda versionen skickas till dem. Den används på de två vägar som
+ersätter ett manus: import av en backupfil över ett befintligt id, och
+`restoreCoreRevision` i läget "same-book". `importCoreManuscript` vägrar
+redan om id finns, så den behövde ingenting. Läsarna slås upp med
+`coreSharingOutbox.choice()`; kan det inte läsas ställs den vanliga frågan
+(som förut). Avbryt ändrar ingenting.
+
+Verifierat: 3 enhetstester för meddelandet (plain, namngivna läsare, alla
+tre språk) och 2 Playwright-test i riktig webbläsare (privat manus ger den
+vanliga frågan; delat manus ger den nya med "kaampi Comic", och Avbryt
+lämnar den nyare texten kvar). Mutationskoll: när jag tog bort uppslagningen
+föll det delade testet. Inte e2e-testat: Codex-vägen (`restoreCoreRevision`)
+— den kräver en riktig Core; samma meddelandefunktion, läst men ej körd.
+Karakteriseringstestet från v1.0.325 fick ny kommentar: det pinnar nu bara
+datalagret.
+
+W-004, fortsatt inventering (läsande + prov). (1) Oläsliga manus: `list()`
+utelämnar en rad som inte klarar schemat UTAN något tecken, `get()` kastar
+`SchemaValidationError` med id, och raden raderas eller skrivs aldrig om
+(3 prov i `tests/persistence/incompatible-records.test.ts`). Alltså
+icke-destruktivt men osynligt: roadmapens "synlig recovery för
+inkompatibla poster" finns inte idag för manus. (2) Core privata
+ögonblicksbilder (`CoreSyncOutbox`): kön är nycklad på manus-id och ett
+nyare spar ersätter det köade; till skillnad från delningskön lagrar den en
+KOPIA av Book i kön (en ögonblicksbild i tid, inte en spegel), den är bara
+aktiv för manus med automatisk kontrollpunkt påslagen, och på en ny
+installation är den av, så en återställd backup köar inget. Befintliga prov
+täcker återförsök och nyare spar under sändning. (3) Illustrationsstilar:
+`Book.illustration_style` är en sträng (stil-id) och stilarna ligger i
+egen store; vad som händer med en egen stil som saknas efter återställning
+är INTE verifierat. Inget av detta ändrades i appen.
+
+Verifierat: vitest 1405/1405, e2e 38/38, `tsc` och bygge rena.
+
+v1.0.325 → v1.0.326.
+
 **Ändringslogg v1.0.324 → v1.0.325 (2026-12-07): W-004-prov, ovanliga
 ord för andra språk, idé #64.** Mats sa "Kör" på mitt förslag efter att
 Codex svarat att de inte har något beroende som kräver att moln-AI eller
