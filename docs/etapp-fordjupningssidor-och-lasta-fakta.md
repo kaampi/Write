@@ -1,6 +1,8 @@
 # Etappbeskrivning (utkast): fördjupningssidor och låsta fakta med källa
 
-**Status: UTKAST, ej godkänd.** Skriven 2026-12-09 på produktägarens begäran, som underlag för beslut. Uppdaterad samma dag med produktägarens beslut 1–4 (markerade **[Beslutat]**). Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny etapp utan godkänd beskrivning. **Placering: efter W-004 (Data Protection Foundation).** W-004 fortsätter enligt sin plan och påverkas inte av detta dokument.
+**Status: UTKAST, ej godkänd.** Skriven 2026-12-09 på produktägarens begäran, som underlag för beslut. Uppdaterad samma dag med produktägarens beslut 1–5 (markerade **[Beslutat]**).
+
+**Kodbas [Beslutat]:** etappen hör till det nya Write (Write 2.0, repot `kaampi/write2`), eftersom den hör ihop med Codex 2.0. Den byggs **inte** i den utgivna Write 1.x (`kaampi/Write`). Allt i detta dokument är provat och läst mot v1.0.323/1.0.326 i Write 1.x; `write2` är en import av v1.0.323 (`3d95eda`) och har samma lagringskod **[Observerat i kod]**. Följderna för lagring står i avsnitt 6. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny etapp utan godkänd beskrivning. **Placering: efter W-004 (Data Protection Foundation).** W-004 fortsätter enligt sin plan och påverkas inte av detta dokument.
 
 Varje del är märkt:
 
@@ -105,6 +107,12 @@ Fri text får förbli fri: ingen mening blir en uppgift om författaren inte lå
 - En backup tagen före uppgraderingen (format 2) **återställs i en ren v1.0.323-profil** och boken syns.
 - En backup med sidor och **format 3** avvisas av v1.0.323 med "This backup is from a newer kaampi Write. Update the app, then try again." Kontrollen med samma innehåll i **format 2** importerades utan varning och utan sidor. Backupformatet måste därför höjas.
 
+**Gäller i Write 2.0 bara om kodbasen har egen identitet [Föreslaget].** `write2` har idag **samma** databasnamn (`storybook-ai`, version 3) och samma appidentitet (`se.ocedo.storybookai`) som Write 1.x **[Observerat i kod]**. Då delar en Write 2.0-installation profil med utgivna Write, och en höjd databasversion skulle drabba allmänhetens installation (tom bokhylla enligt provet). Därför gäller:
+
+- Write 2.0 ska ha **egen appidentitet och egen databas** innan databasversionen höjs (väntande beslut om Write Dev: egen identifierare, eget namn och eget deep-link-schema). Då blir lockout-beteendet i Write 1.x inte aktuellt, och böcker rörs inte av Write 2.0 om inte författaren uttryckligen importerar dem.
+- Hur en bok flyttas från Write 1.x till Write 2.0 (backup/import, inte delad profil) behöver en egen beskrivning. Det är då samma backupformat 3-spärr som skyddar.
+- Om Write 2.0 trots det delar profil med Write 1.x gäller konsekvensen och åtgärderna nedan oförändrat.
+
 **Konsekvens [Föreslaget]:** skyddet mot förlust är verkligt, men upplevelsen i den äldre appen är vilseledande, och den äldre appen går inte att ändra. Det måste hanteras av den nya versionen och av kommunikationen:
 
 1. **Säkerhetskopia före uppgradering.** Första gången den nya versionen höjer databasen kräver den att författaren först har en aktuell privat backup (eller erbjuder att skapa en för alla böcker) och säger tydligt att äldre versioner därefter inte kan öppna böckerna. Ingen höjning sker innan det är bekräftat. Boksäkerhetskopior har formatet 3.
@@ -193,7 +201,11 @@ AI-granskningen med "uråldrig" testas separat i sin egen etapp.
 3. **Omfattning:** etappen bygger bokens egna fakta, åtkomliga från hela boken med hänvisning till källan. Världsfakta hör hemma i Codex och kräver ett eget framtida kontrakt (avsnitt 2b och 10). Codex-arbetet har ingen beslutad plats som "steg 2" i Write.
 4. **Placering, citat, ankare:** efter W-004. Citat upp till 500 tecken, privat. Ankarreparation enligt avsnitt 7, med dubblettfallet som acceptansprov.
 
+5. **Kodbas:** det nya Write (Write 2.0, `kaampi/write2`), inte utgivna Write 1.x, eftersom etappen hör ihop med Codex 2.0.
+
 **Kvarstår innan aktivering**
+
+- Egen appidentitet och egen databas för Write 2.0 före databasversionshöjningen (avsnitt 6). Kräver beslut om Write Dev-profilen och vem som öppnar PR i `write2`.
 
 - Profilprov mot den **installerade** Tauri-appen v1.0.323 (avsnitt 6, punkt 4a).
 - Prov på en kopia av en riktig bok i en disponibel profil (punkt 4b).
