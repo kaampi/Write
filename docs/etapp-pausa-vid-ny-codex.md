@@ -111,3 +111,34 @@ Jag har inte provat hur en äldre Write hanterar extra fält i köposterna. Rade
 4. Köerna i Write 2.0:s egna databaser (nedgraderingsprovet ovan).
 5. Det gemensamma provet mot en riktig Codex A och B på samma adress.
 6. Rust-prov för bryggan.
+
+## 12. Gemensamt A/B-prov: resultat från den riktiga Rust-bryggan och kön (Linux, 2026-12-09)
+
+**Byggreferenser.** Codex Dev: `kaampi/Codex2` PR #40, commit `a4b37624592c31a12a26da9ed270b298b7f24fd4`. Write: `kaampi/write2`, gren `feat/pinned-codex-identity`, commit `b859865860bf7d7b7ba5aff9759f82b9fc06a05f`. **Grenen är lokal och inte pushad.** Den bygger på de lokala grenarna `feat/pause-on-core-identity` (`fcdd85d`), WCG-02-provet (`f331366`) och återhämtnings-/backupproven; Codex kan alltså inte hämta den förrän pushrätt och backportpolicy är bestämda.
+
+**Vad som är på riktigt i provet:** två riktiga Codex Dev-processer (egna teströtter, egen nyckel och eget installations-id, `serve-creative-tls`, samma port); Writes riktiga Rust-brygga (`src-tauri/core-identity` + `core_bridge.rs`; varje verdikt och varje sändning i provet är bryggans egen kod, körd genom dess `live_*`-prov); Writes riktiga köer (`CoreSharingOutbox`, `CoreSyncOutbox`). På Codex-sidan räknas vad HTTPS-servern faktiskt tar emot (`scripts/live-codex-ab/count-hook.mjs`). Körs med `CODEX_REPO=<Codex2> npx vitest run --config vitest.live.config.ts`.
+
+| Fall | Utfall |
+|---|---|
+| Första kontakt med A | Handskakningen bevisar innehav av nyckeln och rapporterar `sha256/…`; A fick **noll** HTTP-anrop. |
+| Parkoppling med A | Nyckeln skickades först efter att fingeravtrycket stämde; `installationId` lästes från `GET /v2/capabilities` (A tog emot exakt ett anrop). |
+| Köpost godkänd för A, sändning | Passerade kontrollen och nådde A (anropet räknades hos A). |
+| **B tar över exakt samma adress, kön återupptas** | **B fick noll HTTP-anrop och ingen avslutad TLS-session.** Posten ligger kvar pausad (`codex-changed`), bunden till A. Författaren kunde fortsätta skriva. |
+| Byte mitt i kön (A stoppas och B startas efter första sändningen) | Endast den första ändringen skickades, medan A svarade. Den andra pausades och B fick noll anrop. |
+| Samma servernyckel, nytt installations-id | Pausad (`installation-changed`). |
+| Privat säkerhetskopia, B svarar | Inget skickat, B fick noll anrop, posten pausad. |
+
+**Kontrollerat med avsiktligt fel:** tas nyckelkontrollen bort i bryggan får B ett `GET /v2/capabilities` (med nyckeln) och de tre B-fallen fäller provet. Bortagen bevisning av innehav, och tillåten TLS 1.2, fäller bryggans Rust-prov (TLS 1.2 fångas även av att signaturkontrollen för 1.2 avvisas, så versionsgränsen är ett dubbelt skydd).
+
+**Rust-proven (utan Codex):** 15 prov i `core-identity` och 17 i appens bibliotek (7 nya brygg-prov): fingeravtryckets format och att ett förnyat certifikat med samma nyckel behåller det, annan Codex på samma adress (inget application-byte når den), server som visar rätt certifikat men inte kan bevisa nyckeln, endast-TLS 1.2, första kontakt skickar inget, avstängd Codex = onåbar, avvisade headers och sökvägar, chunkade och trasiga svar. `tsc`, build, vitest (1426 + 5 förväntade fel), Playwright (35/35) gröna.
+
+**Vad Write nu gör i appen:** installerar verifieraren vid start (bara i skrivbordsappen); binder överföringar vid godkännande till den Codex som ägaren verifierade vid parkoppling (läses lokalt, fungerar med Codex avstängd); parkopplingsdialogen kräver att ägaren klistrar in fingeravtrycket från Codex och jämför det med det Write observerar (https-adresser; nyckeln skickas inte vid avvikelse); en https-adress är ett krav för verifiering.
+
+**Ej provat och kända begränsningar (ärligt):**
+- **Windows och den installerade appen är inte provade.** Allt ovan kördes på Linux i en molncontainer. Windows-nyckelringen (`keyring`) och de platsberoende delarna är kompilerade bara för Linux.
+- **Nyckelringen provades inte:** `core_pair_verified`, `saved_pairing()` och `core_paired_identity` (lagring och läsning av parkopplingen) kördes inte live, eftersom containern saknar en hemlighetstjänst. Provet matar in parkopplingen direkt och provar nätverksdelen och köerna.
+- **Sändningarna i provet är v1-sökvägar** (`/v1/shared-manuscripts/…`, som Write skickar idag). Att de nådde A är räknat hos A; jag har **inte** verifierat att A tar emot dem som en lyckad publicering. Det som provas är kontrollen och att B inget får.
+- **En Codex v1 över vanlig http kan aldrig verifieras.** När verifieraren är installerad pausas därför överföringar till en sådan Codex (som "kunde inte bevisa identiteten"). Det följer av leveranskravet och bör uttryckligen godkännas för Write 2.0.
+- **Köerna ligger fortfarande i `storybook-core-outbox` / `storybook-core-sharing`.** Nedgraderingsprovet kräver egna databaser i Write 2.0 (hänger på namnbytet) innan en bunden kö får ligga i en profil som äldre Write kan öppna.
+- **Läsande anrop utöver bryggans nuvarande v1-kommandon** (karaktärslistning, revisionsläsning via v2) finns inte i Write än; när de byggs ska de gå genom `core_call`/`call_pinned`.
+- Cert-giltighet, värdnamn och kedja kontrolleras medvetet inte; nyckeln är identiteten.
