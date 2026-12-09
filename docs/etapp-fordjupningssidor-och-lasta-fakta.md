@@ -1,6 +1,6 @@
 # Etappbeskrivning (utkast): fördjupningssidor och låsta fakta med källa
 
-**Status: UTKAST, ej godkänd.** Skriven 2026-12-09 på produktägarens begäran, som underlag för beslut. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny etapp utan godkänd beskrivning. **Placering: efter W-004 (Data Protection Foundation).** W-004 fortsätter enligt sin plan och påverkas inte av detta dokument.
+**Status: UTKAST, ej godkänd.** Skriven 2026-12-09 på produktägarens begäran, som underlag för beslut. Uppdaterad samma dag med produktägarens beslut 1–4 (markerade **[Beslutat]**). Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny etapp utan godkänd beskrivning. **Placering: efter W-004 (Data Protection Foundation).** W-004 fortsätter enligt sin plan och påverkas inte av detta dokument.
 
 Varje del är märkt:
 
@@ -74,10 +74,14 @@ Fri text får förbli fri: ingen mening blir en uppgift om författaren inte lå
 
 ### Lokal kortidentitet är inte Codex-identitet
 
-- `entity_ref` är idag `slugify(namn)` **[Observerat i kod]** (`ids.ts`, `BookSchema.ts: entityRefFromLabel`). Det är en lokal nyckel härledd från namnet vid skapandet. Omdöpning ändrar bara `entity_label`, inte nyckeln.
-- Följder **[Observerat i kod]**: (a) två kort med samma namn ger samma nyckel och är samma kort (också "Åsa" och "Asa", eftersom diakritiska tecken tas bort); (b) extraktionen härleder nyckeln ur namnet på nytt (`extractFacts.ts`), så ett nytt kort med det gamla namnet efter en omdöpning kan hamna på den gamla nyckeln; (c) nyckeln är inte en stabil identitet mellan böcker eller mot Codex.
-- **[Föreslaget]** Sidor och ankare länkar via `entity_ref` lokalt, men ingen kod får anta att nyckeln är en Codex-identitet. En framtida Codex-koppling ska ha en separat kopplingstabell (jämför `codex_links` i [etapp-koppla-karaktar-fran-codex.md](etapp-koppla-karaktar-fran-codex.md)).
-- **[Föreslaget]** Förutsättningsprov före bygge: skapa två kort med samma namn och ett kort som döps om, och dokumentera vad som händer med länk och uppgift. Om det visar sig vilseleda författaren ska vi besluta om eget kortid (UUID) som en separat föregående etapp.
+**[Beslutat]** Ett beständigt, namnoavhängigt kort-ID införs **före** beständiga länkar. Skälen: `Åsa` och `Asa` får samma `entity_ref`, och ett UUID enbart på Codex-länken löser inte fallet för ett kort som alltid stannar i Write.
+
+- **[Observerat i kod]** `entity_ref` är idag `slugify(namn)` (`ids.ts`, `BookSchema.ts: entityRefFromLabel`), en lokal nyckel härledd från namnet vid skapandet. Omdöpning ändrar bara `entity_label`. Följder: (a) två kort med samma namn är samma kort (också "Åsa"/"Asa", eftersom diakritiska tecken tas bort); (b) extraktionen härleder nyckeln ur namnet på nytt (`extractFacts.ts`), så ett nytt kort med ett gammalt namn efter en omdöpning kan hamna på den gamla nyckeln; (c) nyckeln är ingen stabil identitet mellan böcker eller mot Codex.
+- **[Föreslaget]** Ett kortregister i boken: `{card_id (UUID), legacy_refs[], label}`. Uppgifter, sidor, länkar och ankare pekar på `card_id`. Befintliga `entity_ref` behålls som **äldre referenser** (`legacy_refs`) så att gamla böcker, säkerhetskopior och Story Bible fungerar oförändrade, och så att extraktionen kan slå upp rätt kort.
+- **[Föreslaget]** Samma lokala identitet är utgångspunkten för en eventuell senare Codex-koppling. Codex-identiteten är en separat kopplingstabell (jämför `codex_links` i [etapp-koppla-karaktar-fran-codex.md](etapp-koppla-karaktar-fran-codex.md)) som pekar på `card_id`. Ingen kod får anta att `entity_ref` eller `card_id` är en Codex-identitet.
+- **[Föreslaget] Samordning med W-004:** kort-ID-beslutet tas tillsammans med W-004:s genomgång av namnkollisioner och sammanslagning, så att en och samma identitet används för lokala länkar, fakta och senare Codex-koppling. Det är en **egen föregående etapp** med eget kompatibilitetsprov (samma databasversionshöjning, se avsnitt 6). Den här etappen byggs inte före den.
+- **[Föreslaget] Redan sammanförda personer.** Om äldre data redan har sammanfört två personer under samma `entity_ref` ska migreringen **inte gissa**. Varje uppgift bär sin egen `entity_label` **[Observerat i kod]**, så olika etiketter under samma nyckel går att upptäcka (att de faktiskt förekommer ihop är inte provat). Då visas kortet som "Kan vara två kort" och författaren väljer vilka uppgifter som hör till vilket kort, eller behåller dem ihop. Tills författaren valt förblir allt som det var.
+- **[Föreslaget]** Förutsättningsprov före bygget: två kort med samma namn, ett omdöpt kort, och sammanslagning, med dokumenterat utfall för länk och uppgift.
 
 ### Sammanslagning
 
@@ -91,32 +95,44 @@ Fri text får förbli fri: ingen mening blir en uppgift om författaren inte lå
 2. **Skydd som fungerar.** När databasen `storybook-ai` har öppnats av en nyare version (högre IndexedDB-version) **vägras** den äldre versionen med `VersionError` vid både läsning och sparning. Inget skrivs över.
 3. Säkerhetskopior har redan en egen spärr: en nyare kopia avvisas med "newer-format" i äldre version **[Observerat i kod]**, v1.0.323 har samma kontroll.
 
-**Förslag till lagring [Föreslaget]**, två alternativ som beslutas efter beskrivningen:
+**[Beslutat] Lagring: höjd IndexedDB-version, gemensam databas.** Produktägaren accepterar att v1.0.323 (och äldre) inte kan öppna någon bok i en uppgraderad profil. Sidor, länkar, ankare och fakta sparas i samma databas som boken, så att de hålls samman vid sparning och återställning. Alternativet med separat databas valdes bort.
 
-| | A. Höj IndexedDB-versionen och lägg sidor i egen lagringsyta | B. Behåll IndexedDB-versionen, lägg sidor i separat databas |
-|---|---|---|
-| Äldre Write | Kan inte öppna något alls (`VersionError`). Författaren hindras, men inget skrivs över. | Öppnar böcker som vanligt men ser inga sidor. Sparar den en bok rörs sidorna inte. Uppgiftens text finns kvar, bara källankaret kan saknas. |
-| Risk | Låser ut en författare som återgår till äldre version tills hen uppdaterar. Behöver tydligt meddelande. Svår att backa. | Sidor och bok kan komma ur synk (bok raderad i äldre version, sidor kvar). Kräver städning. |
-| Skydd av original | Starkt | Medel |
+**[Verifierat med prov]** profilprov mot v1.0.323 i en disponibel webbprofil (se [kompatibilitetsprov/README.md](kompatibilitetsprov/README.md)). Det här är vad användaren faktiskt ser i den äldre appen efter uppgradering:
 
-Jag **rekommenderar A** om vi vill förhindra tyst förlust till varje pris, men detta är ett produktbeslut. Oavsett val:
+- **Bokhyllan är tom** och visar "No manuscripts yet. A title is enough to start." Det ser ut som att böckerna är borta, men de finns kvar i databasen.
+- Att skriva en ny titel ger **ingen bok och inget felmeddelande**.
+- Import av en backup visar bara webbläsarens råa text *"The requested version (3) is less than the existing version (4)."*
+- En backup tagen före uppgraderingen (format 2) **återställs i en ren v1.0.323-profil** och boken syns.
+- En backup med sidor och **format 3** avvisas av v1.0.323 med "This backup is from a newer kaampi Write. Update the app, then try again." Kontrollen med samma innehåll i **format 2** importerades utan varning och utan sidor. Backupformatet måste därför höjas.
 
-- Nya fält är valfria med default, så gamla böcker öppnas oförändrade.
+**Konsekvens [Föreslaget]:** skyddet mot förlust är verkligt, men upplevelsen i den äldre appen är vilseledande, och den äldre appen går inte att ändra. Det måste hanteras av den nya versionen och av kommunikationen:
+
+1. **Säkerhetskopia före uppgradering.** Första gången den nya versionen höjer databasen kräver den att författaren först har en aktuell privat backup (eller erbjuder att skapa en för alla böcker) och säger tydligt att äldre versioner därefter inte kan öppna böckerna. Ingen höjning sker innan det är bekräftat. Boksäkerhetskopior har formatet 3.
+2. **Ingen automatisk nedgradering.** Databasen kan inte sänkas. Återgång till äldre version sker genom att återställa backupen i en ren profil (provat med v1.0.323).
+3. **Versionsanteckning** (CHANGELOG och appens uppdateringsmeddelande) som säger att äldre versioner visar en tom bokhylla men att böckerna är oskadda.
+4. **Provkrav före aktivering (kvarstår):** (a) samma profilprov mot den **installerade Tauri-appen** v1.0.323 (provet ovan är webbläsarprofilen, och WebView kan visa fel på annat sätt); (b) att migreringen och backupen fungerar på en kopia av en riktig bok i en disponibel profil.
+
+Oavsett:
+
+- Nya fält är valfria med default, så gamla böcker öppnas oförändrade av den nya versionen.
 - Sidorna ingår i den privata bokbackupen (`book`) och återställs med länkar och låsta uppgifter. Ordinarie manusexport undantar dem.
-- Backup-formatet höjs (3) så att äldre version avvisar en kopia med sidor ("newer-format") i stället för att öppna den utan dem.
 
 **Att verifiera efter bygget [Föreslaget]:** offline-omstart, rundtur backup→återställning (sidor, länkar, ankare, låsta uppgifter), gammal bok utan nya fält, bok med skadad sidpost (ska aldrig radera boken), och att `chapter.prose` aldrig ändras av sidfunktionerna.
 
-## 7. Vad användaren ser när källan ändras
+## 7. Källcitat och vad användaren ser när källan ändras
 
-**[Föreslaget]**, ankaret reparerar sig med `diffEditRange` där det går:
+**[Beslutat]** Första versionen:
+
+- **Källcitat:** bara den text författaren markerade, **upp till 500 tecken** (föreslaget produktval). Vid längre markering väljer författaren ett kortare utdrag, så att det sparade citatet är exakt det som godkändes. Citatet förblir **privat** även om författaren senare tillåter AI att använda själva uppgiften.
+- **Ankarreparation:** befintlig positionsjustering (`diffEditRange`) används bara när ändringen **entydigt** ligger före eller efter markeringen. En följbar redigering inne i själva meningen visar *Källan har ändrats* tillsammans med originalcitatet. Om texten tas bort eller flyttas så att platsen blir osäker visas *Källan saknas* och författaren kan länka om. **Ett likadant citat på en annan plats räcker inte för automatisk omkoppling.** Hellre en begäran om omlänkning än en säkert framställd fel källa.
 
 | Händelse | Uppgiften | Användaren ser |
 |---|---|---|
-| Texten före ankaret ändras | Oförändrad | Hoppet leder till rätt mening |
-| Källmeningen ändras en aning | Oförändrad | Märket "Källan har ändrats" med det sparade citatet bredvid dagens text |
-| Källmeningen skrivs över eller tas bort | **Finns kvar** | Märket "Källan saknas" med det sparade citatet. Valen: *Länka om*, *Behåll utan källa*, *Arkivera uppgiften* |
-| Stycket flyttas | Oförändrad | Ankaret följer med om spannet överlever. Annars "Källan saknas" |
+| Ändring entydigt före eller efter markeringen | Oförändrad | Hoppet leder till rätt mening |
+| Redigering inne i meningen, följbar | Oförändrad | *Källan har ändrats* med originalcitatet bredvid dagens text |
+| Meningen skrivs över eller tas bort | **Finns kvar** | *Källan saknas* med det sparade citatet. Val: *Länka om*, *Behåll utan källa*, *Arkivera uppgiften* |
+| Stycket flyttas, platsen osäker | Oförändrad | *Källan saknas* och begäran att länka om. Ingen automatisk omkoppling |
+| Samma mening finns på två ställen och originalet tas bort | **Finns kvar** | *Källan saknas*. Dubbletten används **inte** automatiskt |
 | Sidan raderas | Finns kvar | "Källsidan är borttagen" med citatet |
 
 Uppgiften raderas aldrig automatiskt (samma regel som i `NarrativeFact`).
@@ -125,7 +141,7 @@ Uppgiften raderas aldrig automatiskt (samma regel som i `NarrativeFact`).
 
 - Sidor och källankare är **dolda för AI som standard** och ligger utanför novellexporten. Orden "The Order" i romantexten är oförändrade.
 - **Gränsfallet:** när en uppgift låses från en privat sida är **både uppgiften och källcitatet skyddade** tills författaren väljer annat. Uppgiften skapas därför med `hidden_from_ai: true`.
-- Författaren kan senare tillåta AI att använda *just uppgiften* och behålla resten av sidan privat. Källcitatet och sidan följer inte med.
+- Författaren kan senare tillåta AI att använda *just uppgiften* och behålla resten av sidan privat. **Källcitatet och sidan förblir privata** och följer inte med.
 - Sidor matas aldrig till prompter, faktaextraktion eller Codex-delning **[Föreslaget]**. Bevisas med test och mutationskontroll av skyddsreglerna.
 
 ## 9. Senare etapp: AI-granskning
@@ -161,24 +177,32 @@ Automatiseras som Playwright mot fake-servern, med syntetisk data:
 5. Öppna organisationskortet från ett annat kapitel, se uppgiften och hoppa till rätt källmening.
 6. Ändra meningen: uppgiften finns kvar och visar "Källan har ändrats".
 7. Ta bort meningen: uppgiften finns kvar och visar "Källan saknas" med citatet.
+7b. **Dubblettfall:** samma mening finns på två ställen i boken. Lås uppgiften från den ena, ta bort originalet. Uppgiften finns kvar och visar *Källan saknas*, och den kvarvarande dubbletten används inte automatiskt som källa.
 8. Exportera manuset: varken sidor eller citat finns med, "The Order" finns i prosan.
-9. Skapa privat backup, återställ: sidor, länkar och uppgift är tillbaka.
+9. Skapa privat backup, återställ (och kontrollera att en backup med sidor har formatet 3 och avvisas av äldre version): sidor, länkar och uppgift är tillbaka.
 10. Kontrollera att uppgiften inte når en AI-prompt (fake-serverns `authorizations` och inspekterade förfrågningar).
 
 AI-granskningen med "uråldrig" testas separat i sin egen etapp.
 
-## 12. Beslut som krävs innan något byggs
+## 12. Beslut
 
-1. **Lagring:** A (höj IndexedDB-versionen) eller B (separat databas), se avsnitt 6.
-2. **Kortidentitet:** räcker `slugify`-nyckeln för lokala länkar, eller ska ett eget stabilt kort-id införas först (avsnitt 5)?
-3. **Placering:** först efter att W-004:s återstående delar är klara. Behöver produktägarens bekräftelse.
-4. **Källcitat:** vilken längd och vilka skyddsregler (avsnitt 8)?
-5. **Ankarreparation:** räcker prefix/suffix-reparation (`diffEditRange`) eller krävs mer?
-6. **Ordval i gränssnittet:** "fördjupningssida", "låst uppgift", "källa". Märkningen måste skilja "bokens uppgift" från "världsfakta".
-7. **Bokfakta kontra världsfakta:** bekräfta att etappen bara bygger bokens egna fakta (avsnitt 2b) och att världsfakta hör till en senare etapp med eget kontrakt.
+**Beslutade av produktägaren 2026-12-09**
+
+1. **Lagring:** höjd IndexedDB-version, gemensam databas (avsnitt 6). Konsekvensen att v1.0.323 inte kan öppna några böcker i en uppgraderad profil är accepterad.
+2. **Kortidentitet:** beständigt, namnoavhängigt kort-ID före beständiga länkar, samordnat med W-004. Äldre referenser behålls. Redan sammanförda personer kräver författarens val (avsnitt 5).
+3. **Omfattning:** etappen bygger bokens egna fakta, åtkomliga från hela boken med hänvisning till källan. Världsfakta hör hemma i Codex och kräver ett eget framtida kontrakt (avsnitt 2b och 10). Codex-arbetet har ingen beslutad plats som "steg 2" i Write.
+4. **Placering, citat, ankare:** efter W-004. Citat upp till 500 tecken, privat. Ankarreparation enligt avsnitt 7, med dubblettfallet som acceptansprov.
+
+**Kvarstår innan aktivering**
+
+- Profilprov mot den **installerade** Tauri-appen v1.0.323 (avsnitt 6, punkt 4a).
+- Prov på en kopia av en riktig bok i en disponibel profil (punkt 4b).
+- Utformning av migreringsdialogen "säkerhetskopiera först" (punkt 1).
+- Kort-ID-etappens egen beskrivning och prov, samordnad med W-004 (avsnitt 5).
+- Ordval i gränssnittet. Märkningen måste skilja "bokens uppgift" från "världsfakta".
 
 ## 13. Begränsningar i underlaget
 
 - Slutsatserna i avsnitt 4–5 bygger på läst kod. Själva markera-och-länka-gesten i editorn och UI-detaljerna i BiblePanel har jag inte läst.
-- Proverna i avsnitt 6 körs mot v1.0.323 med ett syntetiskt faktum. Hur den äldre appen *visar* `VersionError` för användaren är inte provat.
+- Proverna i avsnitt 6 körs mot v1.0.323 byggd från taggen, i en webbläsarprofil (Chromium via Playwright) med syntetisk data. Den **installerade** Tauri-appen är inte provad. Där kan WebView visa felet på annat sätt.
 - Proven bevisar inget om Write 2.0 eller en framtida kodbas.
