@@ -86,7 +86,13 @@ Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk C
 - **Egen illustrationsstil efter återställning:** `Book.illustration_style` är själva promptstexten (inte ett id), så texten överlever. Stilens namn, taggar och exempelbild ligger bara i biblioteket och ingår inte i backupen, så på en annan installation visas texten som "egen stil" utan det namngivna biblioteksvalet. Fynd, ej åtgärdat.
 - **Serier som oläsliga poster:** en serie som inte klarar schemat utelämnas ur listan utan tecken, `get()` kastar `SeriesSchemaValidationError`, raden rörs aldrig, och manus som hör till serien öppnas som vanligt. Samma osynlighet som för manus tidigare. **Åtgärdat i 1.0.328** (hyllnotis + rå export, som för manus).
 
-**Återstår inom W-004:** återställning på annan installation mot en faktisk Core (kräver er Codex-installation), serverbyte och köernas mottagaridentitet (WCG-02-prov, kräver ett Codex-kontrakt för identitet), och beslut om illustrationsstilens namn/taggar/exempelbild (ingår inte i backupen; texten överlever).
+**WCG-02 (byt Core-adress med väntande arbete), prov skrivet 2026-12-09 – `tests/persistence/core-server-switch.test.ts`:** provet kör de riktiga köerna, den riktiga körtidskopplingen och den riktiga transporten med en låtsas-`invoke` som noterar vilken adress varje anrop gick till. **Writes nuläge uppfyller inte WCG-02.** Adressen läses av `getCoreUrl()` vid sändtillfället och sparas inte med den köade ändringen (kövärdena har bara `bookId/readers/pending/token` respektive `id/token/scope/kind/book`). Därför:
+- en väntande publicering, ett väntande återkallande och en väntande privat backup går till **den adress som är satt när de skickas**, inte den de godkändes för;
+- byts adressen mitt i en aktiv sändning delas samma flush upp: första anropet går till gamla, nästa till nya instansen;
+- Cores rättigheter (`reconcile`) adopteras utan att Write vet vilken instans de kommer från.
+Fem prov beskriver nuläget; fem `it.fails`-prov uttrycker WCG-02-förväntan och vänder (vitest rapporterar då fel) när en köad ändring bär med sig sin Core. Att fixa det kräver ett val av identitet för en Core-instans (Codex-kontrakt), som saknas. Frågan till Codex: *"Vilken stabil identitet har en Codex-instans (installations-id, serverns publika nyckel eller annat) som Write kan spara med varje väntande ändring och jämföra vid sändning och vid läsning av rättigheter? Vad ska Write göra när identiteten inte stämmer: pausa, fråga eller kasta ändringen?"*
+
+**Återstår inom W-004:** återställning på annan installation mot en faktisk Core (kräver er Codex-installation), köernas Core-identitet (WCG-02: prov skrivet, nuläget uppfyller det inte, fix kräver ett Codex-kontrakt för identitet), och beslut om illustrationsstilens namn/taggar/exempelbild (ingår inte i backupen; texten överlever).
 
 ## W-001 – ursprunglig inventering (historik)
 

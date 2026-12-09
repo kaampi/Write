@@ -37,7 +37,7 @@ W-004 kommer först och påverkas inte av detta dokument.
 
 - Synlig återhämtning för oläsbara manus (förslag, väntar på godkännande). Oläsbara rader raderas aldrig idag men syns inte.
 - Köerna (`storybook-core-outbox`, `storybook-core-sharing`) saknar mottagar- och serveridentitet. Kräver ett Codex-kontrakt för identitet.
-- Prov mot serverbyte (WCG-02-typ) är inte skrivet.
+- Prov mot serverbyte (WCG-02) är skrivet (`tests/persistence/core-server-switch.test.ts`): nuläget uppfyller inte kravet, eftersom en köad ändring inte bär med sig vilken Core den hör till. Fix kräver ett Codex-kontrakt för Core-identitet.
 - Kvar att verifiera: saknad egen illustrationsstil efter återställning, äldre backupformat än 1, serier som oläsbara poster, återställning mot en riktig Core.
 
 ## 5. Inte beslutat
