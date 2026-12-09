@@ -84,9 +84,9 @@ Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk C
 **Kontroller 2026-12-09 (endast prov, ingen appkod ändrad):**
 - **Äldre backupformat:** format 0 har aldrig funnits; äldsta formatet är 1 (v1.0.0). Backuper genererade av riktiga äldre utgåvor (v1.0.0, v1.0.29, v1.0.100: format 1; v1.0.200, v1.0.278, v1.0.279: format 2) återställs, behåller prosan och rundar genom lagringen, och nyare fält får standardvärden. Saknat `format` tolkas som nuvarande, `format > 2` avvisas. Fixturerna ligger i `tests/fixtures/backups/`.
 - **Egen illustrationsstil efter återställning:** `Book.illustration_style` är själva promptstexten (inte ett id), så texten överlever. Stilens namn, taggar och exempelbild ligger bara i biblioteket och ingår inte i backupen, så på en annan installation visas texten som "egen stil" utan det namngivna biblioteksvalet. Fynd, ej åtgärdat.
-- **Serier som oläsliga poster:** en serie som inte klarar schemat utelämnas ur listan utan tecken, `get()` kastar `SeriesSchemaValidationError`, raden rörs aldrig, och manus som hör till serien öppnas som vanligt. Samma osynlighet som för manus tidigare. Fynd, ej åtgärdat; en motsvarande hyllnotis kräver ert godkännande.
+- **Serier som oläsliga poster:** en serie som inte klarar schemat utelämnas ur listan utan tecken, `get()` kastar `SeriesSchemaValidationError`, raden rörs aldrig, och manus som hör till serien öppnas som vanligt. Samma osynlighet som för manus tidigare. **Åtgärdat i 1.0.328** (hyllnotis + rå export, som för manus).
 
-**Återstår inom W-004:** återställning på annan installation mot en faktisk Core (kräver er Codex-installation), serverbyte och köernas mottagaridentitet (WCG-02-prov, kräver ett Codex-kontrakt för identitet), och beslut om de två fynden ovan.
+**Återstår inom W-004:** återställning på annan installation mot en faktisk Core (kräver er Codex-installation), serverbyte och köernas mottagaridentitet (WCG-02-prov, kräver ett Codex-kontrakt för identitet), och beslut om illustrationsstilens namn/taggar/exempelbild (ingår inte i backupen; texten överlever).
 
 ## W-001 – ursprunglig inventering (historik)
 

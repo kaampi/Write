@@ -11794,6 +11794,24 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.327 → v1.0.328 (2026-12-09): Oläsliga serier syns och kan
+exporteras rått (W-004).** Mats: "Ja, gör serier likadant" efter att provet
+visat att en serie som inte klarar schemat utelämnades ur listan utan tecken
+(raden rörs aldrig, manus i serien öppnas som vanligt).
+
+- `SeriesRepository.listUnreadable()` och `rawRecord(id)` (samma form som för
+  manus; delad typ `UnreadableRecord` och `summarizeIssues` i `Repository.ts`).
+- Ny komponent `UnreadableRecordsNotice` används för både manus och serier på
+  startsidan (hyllnotis + **Exportera rå kopia**, `kind:
+  "kaampi-write.unreadable-series-row"`, inte en backup). Tom-hylla-texten
+  visas inte när det bara finns oläsliga poster. Texter på en, sv, nb.
+- Prov: enhetsprov för serie (lista, rå rad oförändrad, okända fält),
+  e2e (notis, export, raden kvar efter omladdning). Mutation: borttagen
+  schematolkning fäller båda. Tidigare tillkommet i samma leverans:
+  fixturer från riktiga äldre utgåvor (format 1 och 2) och prov för egen
+  illustrationsstil efter återställning. `tsc` rent, build rent,
+  1419/1419 vitest, 40/40 e2e.
+
 **Ändringslogg v1.0.326 → v1.0.327 (2026-12-09): Synlig återhämtning för
 oläsliga manus (W-004).** Mats godkände förslaget ("Ja, bygg det") efter
 frågan om ett oläsligt manus är oåterkalleligt. Ett lagrat manus som inte

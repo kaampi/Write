@@ -8,11 +8,11 @@ export const SERIES_STORE = "series";
 const DB_VERSION = 3;
 
 /**
- * A stored manuscript row that fails schema validation. It is never deleted
+ * A stored manuscript or series row that fails schema validation. It is never deleted
  * or rewritten by the app; this only describes it so it can be shown and a
  * raw copy exported (W-004: visible recovery for incompatible records).
  */
-export type UnreadableBookRecord = {
+export type UnreadableRecord = {
   id: string;
   title?: string;
   /** Short validation summary: field path and message only, never manuscript text. */
@@ -103,11 +103,11 @@ export class BookRepository {
   }
 
   /** Rows that do not parse. Read-only: nothing is written, repaired or removed. */
-  async listUnreadable(): Promise<UnreadableBookRecord[]> {
+  async listUnreadable(): Promise<UnreadableRecord[]> {
     const db = await this.db();
     const rows = await asPromise(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
     db.close();
-    const unreadable: UnreadableBookRecord[] = [];
+    const unreadable: UnreadableRecord[] = [];
     for (const row of rows) {
       try {
         parseBook(row);
@@ -162,7 +162,7 @@ export class BookRepository {
   }
 }
 
-function summarizeIssues(error: unknown): string {
+export function summarizeIssues(error: unknown): string {
   const issues = (error as { issues?: unknown })?.issues;
   if (!Array.isArray(issues)) return "The record could not be read.";
   const shown = issues.slice(0, 5).map((issue) => {

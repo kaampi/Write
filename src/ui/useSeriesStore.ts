@@ -9,6 +9,10 @@ export type SeriesBusy = "extract-synopsis" | "extract-entity-note" | null;
 
 export type SeriesStoreValue = {
   summaries: SeriesSummary[];
+  /** Stored series that cannot be read (shown on the shelf, never deleted). */
+  listUnreadable: () => Promise<import("@persistence/Repository").UnreadableRecord[]>;
+  /** Saves the stored row unparsed as a JSON file. Resolves "missing" if the row is gone. */
+  exportUnreadable: (id: string) => Promise<"saved" | "download-started" | "cancelled" | "missing">;
   seriesId: string | null;
   series: Series | null;
   busy: SeriesBusy;

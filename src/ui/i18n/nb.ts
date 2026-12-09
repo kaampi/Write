@@ -124,7 +124,9 @@ export const nb: Messages = {
       export: "Eksporter rå kopi",
       exported: "Lagret.",
       missing: "Posten finnes ikke lenger.",
-      problem: "Problem: {issues}"
+      problem: "Problem: {issues}",
+      seriesTitle: { one: "{count} serie kunne ikke leses", other: "{count} serier kunne ikke leses" },
+      seriesLede: "Seriedataene ligger fortsatt på denne enheten, og ingenting er slettet eller endret. Manuskriptene i serien åpnes som vanlig. Eksporter en rå kopi før du prøver noe annet."
     },
     delete: "Slett",
     deleteConfirm: "Slett “{title}”? Dette kan ikke angres.",

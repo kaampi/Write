@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { downloadJson } from "./downloadJson";
 import { setPrivateNote } from "@core/entityPrivateNotes";
 import { createSeries as createSeriesRecord, entityNoteFor, setEntityNoteHistory, touchSeries, type Series } from "@core/SeriesSchema";
 import {
@@ -495,8 +496,26 @@ export function SeriesStoreProvider({ children }: { children: React.ReactNode })
     [persist]
   );
 
+  const listUnreadable = useCallback(() => repo.listUnreadable(), [repo]);
+  const exportUnreadable = useCallback(
+    async (id: string) => {
+      const row = await repo.rawRecord(id);
+      if (row === undefined) return "missing" as const;
+      // Not a backup: a distinct `kind`, so no importer takes it by mistake.
+      return downloadJson(`kaampi-write-unreadable-series-${id.slice(0, 8)}.json`, {
+        kind: "kaampi-write.unreadable-series-row",
+        note: "Raw stored record that this version could not read. Not a backup; keep it for recovery.",
+        exportedAt: new Date().toISOString(),
+        row
+      });
+    },
+    [repo]
+  );
+
   const value: SeriesStoreValue = {
     summaries,
+    listUnreadable,
+    exportUnreadable,
     seriesId,
     series,
     busy,

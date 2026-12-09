@@ -51,3 +51,36 @@ test("an unreadable manuscript is shown on the shelf and a raw copy can be expor
   await page.reload();
   await expect(page.getByRole("heading", { name: "1 manuscript could not be read" })).toBeVisible();
 });
+
+test("an unreadable series is shown on the shelf and a raw copy can be exported", async ({ page }) => {
+  await page.goto("/");
+  const damaged = { id: "damaged-series-0001", title: 42, future_field: { keep: "me" } };
+  await page.evaluate(async (value) => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open("storybook-ai");
+      open.onsuccess = () => {
+        const tx = open.result.transaction("series", "readwrite");
+        tx.objectStore("series").put(value);
+        tx.oncomplete = () => { open.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      open.onerror = () => reject(open.error);
+    });
+  }, damaged);
+  await page.reload();
+
+  await expect(page.getByRole("heading", { name: "1 series could not be read" })).toBeVisible();
+  await expect(page.getByText("No manuscripts yet.")).toHaveCount(0);
+  await page.evaluate(() => { delete (window as unknown as Record<string, unknown>).showSaveFilePicker; });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export raw copy" }).click()
+  ]);
+  expect(download.suggestedFilename()).toBe("kaampi-write-unreadable-series-damaged-.json");
+  const saved = JSON.parse(readFileSync(await download.path(), "utf8")) as { kind: string; row: Record<string, unknown> };
+  expect(saved.kind).toBe("kaampi-write.unreadable-series-row");
+  expect(saved.row).toEqual(damaged);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "1 series could not be read" })).toBeVisible();
+});

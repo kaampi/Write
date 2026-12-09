@@ -53,7 +53,7 @@ export type PolishDraft = { chapterId: string; original: string; candidate: stri
 export type BookStoreValue = {
   summaries: BookSummary[];
   /** Stored manuscripts that cannot be read (shown on the shelf, never deleted). */
-  listUnreadable: () => Promise<import("@persistence/Repository").UnreadableBookRecord[]>;
+  listUnreadable: () => Promise<import("@persistence/Repository").UnreadableRecord[]>;
   /** Saves the stored row unparsed as a JSON file. Resolves "missing" if the row is gone. */
   exportUnreadable: (id: string) => Promise<"saved" | "download-started" | "cancelled" | "missing">;
   book: Book | null;

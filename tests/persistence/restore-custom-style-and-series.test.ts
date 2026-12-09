@@ -63,3 +63,26 @@ it("W-004: an unreadable series row is left in place, hidden from the list, and 
   check.close();
   expect(row).toEqual(damaged);
 });
+
+it("W-004: listUnreadable and rawRecord for series report the damaged row without touching it", async () => {
+  const seriesRepo = new SeriesRepository(indexedDB);
+  await seriesRepo.save(createSeries("Fine series"));
+  const damaged = { ...createSeries("Damaged series"), id: "damaged-series-2", title: 7, future_field: { keep: "me" } };
+  const db = await openStorybookDb(indexedDB);
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("series", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore("series").put(damaged);
+  });
+  db.close();
+  const before = JSON.stringify(await seriesRepo.rawRecord("damaged-series-2"));
+
+  const unreadable = await seriesRepo.listUnreadable();
+  expect(unreadable).toHaveLength(1);
+  expect(unreadable[0]).toMatchObject({ id: "damaged-series-2" });
+  expect(unreadable[0]!.issues).toContain("title");
+  expect(JSON.stringify(await seriesRepo.rawRecord("damaged-series-2"))).toBe(before);
+  expect(await seriesRepo.rawRecord("damaged-series-2")).toEqual(damaged);
+  expect(await seriesRepo.rawRecord("nope")).toBeUndefined();
+});

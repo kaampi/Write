@@ -124,7 +124,9 @@ export const sv: Messages = {
       export: "Exportera rå kopia",
       exported: "Sparad.",
       missing: "Posten finns inte längre.",
-      problem: "Problem: {issues}"
+      problem: "Problem: {issues}",
+      seriesTitle: { one: "{count} serie kunde inte läsas", other: "{count} serier kunde inte läsas" },
+      seriesLede: "Serieuppgifterna finns kvar på den här enheten och inget har raderats eller ändrats. Manusen i serien öppnas som vanligt. Exportera en rå kopia innan du provar något annat."
     },
     delete: "Radera",
     deleteConfirm: "Radera “{title}”? Det går inte att ångra.",

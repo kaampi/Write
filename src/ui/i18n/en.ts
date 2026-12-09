@@ -1563,7 +1563,9 @@ export const en = {
       export: "Export raw copy",
       exported: "Saved.",
       missing: "This record no longer exists.",
-      problem: "Problem: {issues}"
+      problem: "Problem: {issues}",
+      seriesTitle: { one: "{count} series could not be read", other: "{count} series could not be read" },
+      seriesLede: "The series data is still stored on this device and nothing has been deleted or changed. The manuscripts in it open as usual. Export a raw copy before you try anything else."
     },
     delete: "Delete",
     deleteConfirm: "Delete “{title}”? This cannot be undone.",
