@@ -12,6 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * (coreDesktopTransport / saveCorePrivateBook / getCoreUrl). Only the Tauri `invoke` bridge is
  * replaced by a recorder that notes which Core address each call was sent to.
  *
+ * Decision 2026-12-09 (docs/etapp-pausa-vid-ny-codex.md): a change that cannot be proven to go to the Core it was
+ * approved for is PAUSED and kept in the book; the author keeps writing. Nothing is removed unless the author cancels it.
+ *
  * Two kinds of tests:
  *  - "today" tests pin down what Write does now (observed behavior, characterization).
  *  - `it.fails` tests state the WCG-02 expectation. They are EXPECTED to fail until a queued
