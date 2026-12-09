@@ -4,6 +4,8 @@
 
 Statusmärken: **[Beslutat]** av produktägaren, **[Följer av]** nödvändigt för att ett beslutat ska fungera, **[Öppet]** ej beslutat.
 
+**Beslut 2026-12-09:** första lanseringen fokuserar på Write 2.0 och Codex 2.0. W-004 prioriteras. W-005 A (Explore → Write-import) flyttas till Explore 2.0 och ingår inte här.
+
 ## 1. Principer
 
 - **Write 1.x rörs så lite som möjligt.** Inget namnbyte, inga migreringar och ingen databashöjning där **[Beslutat]**.
@@ -42,8 +44,8 @@ W-004 kommer först och påverkas inte av detta dokument.
 
 | Del | Läge |
 |---|---|
-| Explore → Write-import av idékort (W-005 A) | Behöver godkänt underlag och en exportfil från Explore. Fel för tomma kapitel ej åtgärdat. |
-| Extern AI / molnläge (W-006) | Ej aktivt. Codex har inte svarat på delad data till externa leverantörer. |
+| Explore → Write-import av idékort (W-005 A) | **Flyttad till Explore 2.0 (beslut 2026-12-09).** Importbeslutet tas upp där. Ingår inte i första lanseringen. Fel för tomma kapitel ej åtgärdat. |
+| Extern AI / molnläge (W-006) | Ej aktivt och ingår inte i första lanseringen. Codex har inte svarat på delad data till externa leverantörer. |
 | AI-granskning mot låsta uppgifter ("uråldrig", behåll repliken vid avsiktlig lögn) | Senare etapp efter den lokala. Lagring av avfärdande öppen. |
 | Delning av enskilda uppgifter via Codex | Senare, kräver kontrakt (punkt 8). |
 | Språkpaket (idé #64), svensk ordlista för ovanliga ord | Idé, ej planerad. |
@@ -69,10 +71,11 @@ Jag har inte kontrollerat Codex-sidans tidsplan för v2. Ordningen mellan 5 och 
 1. Namn och identifierare för Write 2.0 (visningsnamn, `identifier`, deep-link-schema, databasnamn, nyckelprefix, installationsfilnamn) och vem som öppnar PR i `write2`.
 2. Placering av karaktärskopplingen (punkt 7) i planen och hur Codex v2 nås (port, parkoppling).
 3. Hur böcker flyttas från 1.x till 2.0.
-4. Backportpolicy: ska något från Write 1.0.324–326 föras över till `write2`?
+4. Backportpolicy: ska något från Write 1.0.324–327 föras över till `write2`? Grenen `feat/unreadable-manuscripts-recovery` (återhämtning av oläsliga manus, samma som 1.0.327) ligger lokal och pushas inte förrän detta är bestämt.
 5. Ska `write2` få en `CLAUDE.md` med arbetsreglerna?
 
 ## 8. Begränsningar
 
+- Första lanseringens exakta innehåll utöver Write 2.0 och Codex 2.0 är inte avgränsat här.
 - Sammanställt ur våra egna dokument och samtal. `write2` är inte genomgången i detalj. Det jag vet om den är att den är en import av v1.0.323 med samma lagringsnamn.
 - Beskrivningarna i punkt 3, 5 och 7 är utkast, inte godkända etapper.

@@ -9,8 +9,8 @@ Se [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), [AI_STRATEGY.md](AI_STRATEGY.md) 
 | W-001 | P1 | Fastställ utvecklingsbasen och dokumentera riktning | Ny gemensam main-bas etablerad; slutlig release och lokal installation återstår |
 | W-002 | P1 | Stabilitet: Linux #28 och PR #29 | Fix integrerad; Linux CI godkänd, CachyOS hos rapportören ej omtestad |
 | W-003 | P1/P2 | Harper och privata entitetsanteckningar | Integrerat och testat; Harper har tillfällig ankarsäkerhetsbegränsning. 1.0.324: Harper följer manusets engelska (se uppdatering 2026-12-07) |
-| W-004 | P1 | Data Protection Foundation | Påbörjad 2026-12-07: läsande inventering och prov i Write (se uppdatering 2026-12-07 – W-004); rättningar endast där prov visar en lucka |
-| W-005 | P3 | RC2, integrationsgrund och Creative Exchange A | Inväntar gemensamt godkännande av etapper 0–2/A |
+| W-004 | P1 | Data Protection Foundation | **Prioriteras (beslut 2026-12-09).** Påbörjad 2026-12-07: läsande inventering och prov i Write (se uppdatering 2026-12-07 – W-004); rättningar endast där prov visar en lucka |
+| W-005 | P3 | RC2, integrationsgrund och Creative Exchange A | Inväntar gemensamt godkännande av etapper 0–2/A. **Beslut 2026-12-09:** A (Explore → Write-import av Brainstorm-kort) flyttas till Explore 2.0, där importbeslutet (mottagare, nytt eller befintligt manus) tas upp. Ej aktivt i Write 1.x. |
 | W-006 | Strategisk | AI Freedom, Transparency & Reference Implementation | ENABLE; separat 2.0-kandidat, inte aktiv implementation |
 
 P0: kritisk dataförlust/obrukbart verk. P1: stabilitet och regressioner. P2: direkt författarnytta. P3: godkänd integration. P4: större förbättringar. P5: framtida idéer. Kritiska fel kan omprioritera kön genom uttryckligt beslut.
@@ -39,12 +39,20 @@ Endast faktauppdatering; ingen prioritering, riktning eller godkännande har än
 
 **Beslut som väntar på produktägaren**
 1. **W-005 A, mottagare:** Utvecklingsplanen anger "redigerbart Brainstorm-kort i befintligt Write-manus; inget nytt manus". Det underlag som gavs (ett "idémanus" som importeras och öppnas i Brainstorm) beskriver i stället ett importerat manus. Vilket gäller? Etappbeskrivning och godkännande krävs enligt planen före implementation; själva exportfilen från Explore (kind, format, kortets struktur) har inte lämnats.
+   **Beslut 2026-12-09:** W-005 A flyttas till Explore 2.0 och importbeslutet tas upp där, inte i Write 1.x. Ingen Explore-import byggs nu.
 2. **W-006 och ordning mot W-004:** En användare har efterfrågat valfri extern AI (moln) och profiler per anslutning med modell per uppgift (skriva/granska/översätta) samt fritt modell-ID. Det ligger inom W-006 (ENABLE, inte aktiv). Ska något av det, till exempel profiler och fritt modell-ID som del av W-006:s återanvändning av providerarkitekturen, tidigareläggas, eller vänta på W-004? Fråga till Codex-gänget: får delad data (Story Bible, seriefakta via Codex) skickas till en extern leverantör, eller kräver det eget samtycke?
 3. **Karaktärskoppling mot Codex Världsdata (förslag, ej godkänt):** Codex PR #39 (öppen, väntar på granskning) ger Codex-sidan för att dela en karaktärsrevision med en Write-installation. Write-sidan saknas helt idag. Etappbeskrivning (utkast) finns i [docs/etapp-koppla-karaktar-fran-codex.md](docs/etapp-koppla-karaktar-fran-codex.md) och väntar på beslut om placering i planen (etapp 2 eller B), ordning mot W-004, vad "Write Dev" är för kodbas och hur Codex v2 nås. Inget är påbörjat.
 4. **Fördjupningssidor och låsta fakta med källa (förslag, ej godkänt):** etappbeskrivning (utkast) i [docs/etapp-fordjupningssidor-och-lasta-fakta.md](docs/etapp-fordjupningssidor-och-lasta-fakta.md), placerad efter W-004. Skiljer bokens egna fakta från världsfakta i Codex (första etappen bygger bara det förra). Beslutat: höjd IndexedDB-version och beständigt kort-ID (egen föregående etapp, samordnas med W-004). Profilprov mot v1.0.323 visar att äldre Write tyst tappar okända bokfält, men att en höjd databasversion stoppar både läsning och sparning (bokhyllan ser då tom ut) ([docs/kompatibilitetsprov/](docs/kompatibilitetsprov/README.md)). Inget är påbörjat.
 5. **Namnbyte bort från "Storybook" (beslutat riktning, ej påbörjat):** görs i Write 2.0 som en del av lanseringen av 2.0 (nytt appnamn "kaampi Write" / "Write", egen identifierare, egen databas, egna lagringsnycklar, eget deep-link-schema, nya installationsfilnamn). **Write 1.x rörs så lite som möjligt**: inget namnbyte där, inga migreringar av lagringsnycklar, databasnamn, backup-`kind` (`storybook-ai.manuscript`), `sourceApp` i exporten eller releasefilen `StoryBook-AI-Setup.exe` (den är hårdkodad i den publika online-installationsstubben). Inventering och indelning i tre nivåer gjordes 2026-12-09 i Write 1.x. Namnen i Write 2.0 beslutas tillsammans med Write Dev-identiteten.
    Samlad bild av vad som ska in i Write 2.0 (beslutat, följer av, öppet, föreslagen ordning): [docs/write-2-0-scope.md](docs/write-2-0-scope.md) (utkast).
 6. **Möjlig bugg, ej prioriterad:** En testare rapporterar fel i analys- och redigeringsfunktioner när Write är kopplad till Strata (OpenAI-kompatibel). Felmeddelande, funktioner och modell efterfrågas; kan gälla fler än en användare.
+
+## Beslut 2026-12-09 – prioritering och första lansering
+
+- **W-004 prioriteras.**
+- **W-005 A flyttas till Explore 2.0.** Importbeslutet (mottagare, nytt eller befintligt manus, godkänt underlag) tas upp där.
+- **Första lanseringen fokuserar på Write 2.0 och Codex 2.0.** Sådant som inte hör ihop med dem (Explore-import, extern AI/W-006, språkpaket) ingår inte i första lanseringen.
+- Den lokala grenen `feat/unreadable-manuscripts-recovery` i `write2` (samma ändring som 1.0.327) pushas **inte** förrän backportpolicyn är bestämd.
 
 ## Uppdatering 2026-12-07 – W-004 påbörjad (inventering och prov)
 
