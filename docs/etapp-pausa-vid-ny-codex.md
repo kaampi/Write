@@ -1,6 +1,6 @@
 # Etappbeskrivning (utkast): pausa väntande överföring när Codex-identiteten inte stämmer
 
-**Status: UTKAST, ej godkänd.** Skriven 2026-12-09 efter WCG-02-provet och produktägarens beslut. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny Codex-etapp utan godkänd beskrivning. Hör till W-004 (Data Protection Foundation).
+**Status: GODKÄND från Codex-sidan för Write 2.0 (2026-12-09), med verifierbar serveridentitet som leveranskrav.** Skriven 2026-12-09 efter WCG-02-provet och produktägarens beslut. Appändringen hör hemma i `kaampi/write2`. Se avsnitt 11 för vad som är byggt. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) implementeras ingen ny Codex-etapp utan godkänd beskrivning. Hör till W-004 (Data Protection Foundation).
 
 Märkning: **[Beslutat]** av produktägaren, **[Observerat i kod]** eller **[Verifierat med prov]** i Write, **[Observerat hos Codex]** läst i Codex2 (commit `9153a54`), **[Föreslaget]** ej beslutat.
 
@@ -81,3 +81,33 @@ Jag har inte provat hur en äldre Write hanterar extra fält i köposterna. Rade
 - Läst mot Codex2 `9153a54`. Jag har inte provat Codex själv, och jag har inte läst `creative-store.mjs` i detalj, bara integrationsunderlaget.
 - Rust-bryggan (`core_bridge.rs`) är inte genomgången för den här etappen.
 - Inget är byggt. Provet i `core-server-switch.test.ts` beskriver nuläget.
+
+## 11. Beslut och status efter godkännandet (2026-12-09)
+
+**[Beslutat]** (Codex-sidan, för etappen; serverstödet är **ännu inte verifierat i ett gemensamt bygge**)
+- **Identiteter:** varje godkänd köpost binds till paret `codexFingerprint` + `writeInstallationId`. Fingeravtryck: `sha256/<Base64>` över serverns publika nyckel i DER-kodat SubjectPublicKeyInfo (så ett förnyat certifikat med samma nyckel behåller fingeravtrycket).
+- **Bevis (förslag till implementation, inte låst):** TLS 1.3 med kontroll av den sparade servernyckeln i Rust-bryggan. Write skickar inloggningsnyckeln först när anslutningen är verifierad; bryts den måste den nya verifieras innan arbetet fortsätter (täcker även serverbyte mitt i en kö).
+- **Första parkoppling:** Codex visar sitt fingeravtryck i ägargränssnittet, Write visar det den ser, ägaren jämför och godkänner. På den verifierade anslutningen hämtar Write sitt `installationId`. Först då finns båda identiteterna.
+- **Ominstallation:** en vanlig uppdatering bevarar servernyckeln. Ersatt eller förlorad nyckel pausar tidigare överföringar (även på samma dator och adress). Bevarad nyckel men nytt `installationId` pausar också.
+- **Läsning:** samma kontroll för rättigheter, `reconcile`, listning av delade karaktärer och läsning av revision. Okänd identitet lämnar senast kända rättigheter orörda. En återkallelse från rätt, verifierad instans stoppar framtida hämtningar; den lokalt sparade kopian finns kvar.
+- **Äldre köposter** (saknar någon identitet) öppnas som pausade. Författaren kan fortsätta skriva och stänga dialogen. För att skicka öppnas en ny förhandsvisning (vad som skickas och till vilken verifierad Codex); ett uttryckligt godkännande sparar bindningen **före** sändning. *Avbryt* tar efter bekräftelse bort köposten och lämnar boken orörd.
+- **Adressbindning ensam släpps inte.** Adressen sparas bara som ledtråd för återanslutning.
+- **Text (godkänd)** — sv: *Överföringen av ”{title}” är pausad. Återanslut till den Codex där du godkände överföringen. Du kan fortsätta skriva under tiden.* en: *The transfer of “{title}” is paused. Reconnect to the Codex instance where you approved the transfer. You can keep writing in the meantime.* nb: *Overføringen av «{title}» er satt på pause. Koble til Codex-instansen der du godkjente overføringen. Du kan fortsette å skrive i mellomtiden.*
+- **Gemensamt prov:** godkänn en överföring till Codex A, låt Codex B svara på exakt samma adress och försök skicka igen. Godkänt när B inte får någon inloggningsnyckel eller bokdata, den pausade posten finns kvar och författaren kan fortsätta skriva.
+
+**[Verifierat med prov] Nedgraderingsprov (v1.0.323, `docs/kompatibilitetsprov/queue-binding.probe.ts`):** en äldre Write **skickar** en köpost som bär bindning och pausfält (både publicering och privat ögonblicksbild), och `setReaders` i den äldre versionen **tappar** bindningen. Det bekräftar Codex rättelse: att nya Write pausar posten när den läses nästa gång säger inget om vad äldre Write hinner skicka medan den är igång. **Följd [Föreslaget]:** Write 2.0 ska förvara bundna köer i egna databaser som äldre Write inte bearbetar. Det följer av beslutet att Write 2.0 får egen databas och egna nycklar (namnbytet); köerna får egna namn då. Tills dess får ingen bunden kö ligga i `storybook-core-outbox`/`storybook-core-sharing` i en profil som en äldre Write kan öppna.
+
+**[Byggt, lokalt i `kaampi/write2`, gren `feat/pause-on-core-identity`, ej pushad]** (grenen bygger på de lokala grenarna med återhämtning/prov; backportpolicy och pushrätt är fortfarande öppna)
+- `coreIdentity.ts`: typer, formatkontroll av fingeravtryck, `decideSend` (skicka / vänta / pausa med skäl `unverified`, `codex-changed`, `installation-changed`, `unbound`), `bindingFor`, en sömn (`setCoreIdentityVerifier`) för bryggans verifierare.
+- Båda köerna (`CoreSharingOutbox`, `CoreSyncOutbox`): bindning och pausfält på posterna; verifieraren frågas **före varje sändning** (en flush delas aldrig mellan instanser); avvikelse pausar och behåller posten medan resten av kön fortsätter; onåbar Codex väntar bara; paus släpps aldrig utan färsk identitetsbeslut (inte heller utan verifierare); `bind` (efter förhandsvisning, med token-skydd), `cancelPending` (bara författarens val, med token-skydd), `reconcile` ignorerar rättigheter från annan Codex än den godkända; privata ögonblicksbilder bär bindningen från godkännandet in i varje automatisk kontrollpunkt.
+- Gränssnitt: `PausedTransferNotice` i Core-dialogen med den godkända texten (sv/en/nb), skäl, *Kontrollera igen*, *Granska och godkänn för den här Codex* (förhandsvisning; **kan inte godkännas** förrän en verifierad identitet finns) och *Avbryt överföringen* (frågar först).
+- Prov: 19 köprov (inkl. kärnfallet B på samma adress, äldre poster, omstart, paus utan verifierare, reconcile, snapshots) + 2 av det gemensamma provet genom den riktiga körtidskopplingen (B får inga inbyggda anrop alls) + 2 e2e + textprov. Mutationskontroller (fingeravtryck ignorerat, paus ignorerad, avbryt utan token, bindning tappad i snapshot, reconcile utan källa) fäller proven. `tsc` rent, build rent, vitest 1420 + 5 förväntade fel, e2e 35/35.
+- De fem `it.fails`-proven i WCG-02-filen ligger kvar: de gäller körtiden **utan** verifierare (dagens koppling), som inte är aktiverad än. De gröna proven bredvid visar kontrollen med verifierare.
+
+**[Återstår] före leverans (leveranskrav):**
+1. **Verifierbar serveridentitet i Rust-bryggan** (`core_bridge.rs`): spara servernyckelns fingeravtryck vid parkoppling, kontrollera TLS-anslutningen mot den innan inloggningsnyckeln skickas, och installera en `CoreIdentityVerifier`. Kräver att Codex tillhandahåller servernyckeln och stödet och ett gemensamt bygge.
+2. Förstaparkopplingens jämförelseflöde (fingeravtryck hos båda) och hämtning av `installationId` över den verifierade anslutningen.
+3. Läsande anrop (rättigheter, karaktärslistning, revision) ska passera samma kontroll.
+4. Köerna i Write 2.0:s egna databaser (nedgraderingsprovet ovan).
+5. Det gemensamma provet mot en riktig Codex A och B på samma adress.
+6. Rust-prov för bryggan.
