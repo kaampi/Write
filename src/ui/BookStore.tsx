@@ -30,6 +30,7 @@ import { persistCoreImport, persistCoreRestore } from "@core/coreRestoreWorkflow
 import { corePrivateRevision, corePrivateVersions } from "@persistence/CoreDesktopTransport";
 import { SeriesRepository } from "@persistence/SeriesRepository";
 import { ManuscriptBackupError, parseManuscriptBackup } from "@core/manuscriptBackup";
+import { downloadJson } from "./downloadJson";
 import { forgetLastJsonBackup, recordLastJsonBackup } from "./jsonBackupStamp";
 import { type PromptDebugEntry, type PromptDebugMessage, type PromptOperation, type PromptDebugTarget } from "./promptDebug";
 import { BookStoreContext, type BookStoreValue, type Busy } from "./useBookStore";
@@ -932,8 +933,26 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
     reviewModel
   });
 
+  const listUnreadable = useCallback(() => repo.listUnreadable(), [repo]);
+  const exportUnreadable = useCallback(
+    async (id: string) => {
+      const row = await repo.rawRecord(id);
+      if (row === undefined) return "missing" as const;
+      // A distinct `kind`: this is NOT a manuscript backup and the importer rejects it by design.
+      return downloadJson(`kaampi-write-unreadable-${id.slice(0, 8)}.json`, {
+        kind: "kaampi-write.unreadable-manuscript-row",
+        note: "Raw stored record that this version could not read. Not a backup; keep it for recovery.",
+        exportedAt: new Date().toISOString(),
+        row
+      });
+    },
+    [repo]
+  );
+
   const value: BookStoreValue = {
     summaries,
+    listUnreadable,
+    exportUnreadable,
     book,
     chapterId,
     surface,

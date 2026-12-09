@@ -7,6 +7,18 @@ export const ILLUSTRATION_STYLE_STORE = "illustration_styles";
 export const SERIES_STORE = "series";
 const DB_VERSION = 3;
 
+/**
+ * A stored manuscript row that fails schema validation. It is never deleted
+ * or rewritten by the app; this only describes it so it can be shown and a
+ * raw copy exported (W-004: visible recovery for incompatible records).
+ */
+export type UnreadableBookRecord = {
+  id: string;
+  title?: string;
+  /** Short validation summary: field path and message only, never manuscript text. */
+  issues: string;
+};
+
 export class BookNotFoundError extends Error {
   constructor(id: string) {
     super(`Book not found: ${id}`);
@@ -90,6 +102,36 @@ export class BookRepository {
     return books.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
+  /** Rows that do not parse. Read-only: nothing is written, repaired or removed. */
+  async listUnreadable(): Promise<UnreadableBookRecord[]> {
+    const db = await this.db();
+    const rows = await asPromise(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
+    db.close();
+    const unreadable: UnreadableBookRecord[] = [];
+    for (const row of rows) {
+      try {
+        parseBook(row);
+      } catch (error) {
+        const record = row as { id?: unknown; title?: unknown };
+        if (typeof record?.id !== "string") continue;
+        unreadable.push({
+          id: record.id,
+          ...(typeof record.title === "string" ? { title: record.title } : {}),
+          issues: summarizeIssues(error)
+        });
+      }
+    }
+    return unreadable;
+  }
+
+  /** The stored row exactly as it is, unparsed, for a raw export. */
+  async rawRecord(id: string): Promise<unknown | undefined> {
+    const db = await this.db();
+    const row = await asPromise(db.transaction(STORE, "readonly").objectStore(STORE).get(id));
+    db.close();
+    return row;
+  }
+
   async get(id: string): Promise<Book> {
     const db = await this.db();
     const row = await asPromise(db.transaction(STORE, "readonly").objectStore(STORE).get(id));
@@ -118,6 +160,17 @@ export class BookRepository {
     try { await this.coreSync?.enqueueDelete(id); }
     catch (error) { try { this.onSyncQueueError?.(error); } catch { /* local delete remains authoritative */ } }
   }
+}
+
+function summarizeIssues(error: unknown): string {
+  const issues = (error as { issues?: unknown })?.issues;
+  if (!Array.isArray(issues)) return "The record could not be read.";
+  const shown = issues.slice(0, 5).map((issue) => {
+    const entry = issue as { path?: unknown[]; message?: unknown };
+    const path = Array.isArray(entry.path) ? entry.path.join(".") : "";
+    return `${path || "(record)"}: ${typeof entry.message === "string" ? entry.message : "invalid"}`;
+  });
+  return issues.length > shown.length ? `${shown.join("; ")}; +${issues.length - shown.length} more` : shown.join("; ");
 }
 
 function parseBookSafe(row: unknown): Book | undefined {

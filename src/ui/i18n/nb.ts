@@ -117,6 +117,15 @@ export const nb: Messages = {
     searchPlaceholder: "Søk manuskripter…",
     noSearchResults: "Ingen manuskripter samsvarer med søket.",
     emptyShelf: "Ingen manuskripter ennå. En tittel er nok til å starte.",
+    unreadable: {
+      title: { one: "{count} manuskript kunne ikke leses", other: "{count} manuskripter kunne ikke leses" },
+      lede: "Dataene ligger fortsatt på denne enheten, og ingenting er slettet eller endret. Eksporter en rå kopi før du prøver noe annet.",
+      untitled: "Post uten tittel",
+      export: "Eksporter rå kopi",
+      exported: "Lagret.",
+      missing: "Posten finnes ikke lenger.",
+      problem: "Problem: {issues}"
+    },
     delete: "Slett",
     deleteConfirm: "Slett “{title}”? Dette kan ikke angres.",
     replaceConfirm: "Erstatt “{title}” med denne sikkerhetskopien? Alt som er skrevet siden den filen går tapt.",

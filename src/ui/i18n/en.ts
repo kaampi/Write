@@ -1556,6 +1556,15 @@ export const en = {
     searchPlaceholder: "Search manuscripts…",
     noSearchResults: "No manuscripts match your search.",
     emptyShelf: "No manuscripts yet. A title is enough to start.",
+    unreadable: {
+      title: { one: "{count} manuscript could not be read", other: "{count} manuscripts could not be read" },
+      lede: "The data is still stored on this device and nothing has been deleted or changed. Export a raw copy before you try anything else.",
+      untitled: "Untitled record",
+      export: "Export raw copy",
+      exported: "Saved.",
+      missing: "This record no longer exists.",
+      problem: "Problem: {issues}"
+    },
     delete: "Delete",
     deleteConfirm: "Delete “{title}”? This cannot be undone.",
     replaceConfirm: "Replace “{title}” with this backup? Anything written since that backup will be lost.",

@@ -6,6 +6,7 @@ import { count, format, translateError, useLocale } from "./i18n";
 import { isDesktopApp, type UpdateStatus } from "./desktopBridge";
 import { UpdateCheckDialog } from "./UpdateCheckDialog";
 import { readUpdateStatus, runUpdateCheck, subscribeUpdateStatus } from "./updateCheck";
+import type { UnreadableBookRecord } from "@persistence/Repository";
 import { MascotTip } from "./MascotTip";
 import { BookshelfView } from "./BookshelfView";
 import { SeriesDetailModal } from "./SeriesDetailModal";
@@ -21,7 +22,7 @@ import {
 } from "./mascot";
 
 export function Home() {
-  const { summaries, newBook, openBook, deleteBook, setBookSeries, updateShelfSettings, error, openHandbook } = useBookStore();
+  const { summaries, listUnreadable, exportUnreadable, newBook, openBook, deleteBook, setBookSeries, updateShelfSettings, error, openHandbook } = useBookStore();
   const { summaries: seriesSummaries, createSeries, openSeries, openSeriesPreview } = useSeriesStore();
   const { messages: m } = useLocale();
   const [title, setTitle] = useState("");
@@ -29,6 +30,15 @@ export function Home() {
   const [search, setSearch] = useState("");
   const [seriesSearch, setSeriesSearch] = useState("");
   const [shelfMode, setShelfMode] = useState<"list" | "shelf">("shelf");
+  const [unreadable, setUnreadable] = useState<UnreadableBookRecord[]>([]);
+  const [unreadableNote, setUnreadableNote] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    void listUnreadable()
+      .then((rows) => { if (!cancelled) setUnreadable(rows); })
+      .catch(() => { if (!cancelled) setUnreadable([]); });
+    return () => { cancelled = true; };
+  }, [listUnreadable, summaries]);
   const [mascot, setMascotValue] = useState(readMascot);
   useEffect(() => subscribeMascot(setMascotValue), []);
   const [mascotIntroSeen, setMascotIntroSeen] = useState(readMascotIntroSeen);
@@ -204,9 +214,39 @@ export function Home() {
         </div>
 
         {summaries.length === 0 ? (
-          seriesSummaries.length === 0 ? <p className="empty-shelf">{m.home.emptyShelf}</p> : null
+          seriesSummaries.length === 0 && unreadable.length === 0 ? <p className="empty-shelf">{m.home.emptyShelf}</p> : null
         ) : filteredSummaries.length === 0 ? (
           <p className="empty-shelf">{m.home.noSearchResults}</p>
+        ) : null}
+
+        {unreadable.length > 0 ? (
+          <section className="unreadable-manuscripts" role="region" aria-label={count(unreadable.length, m.home.unreadable.title)}>
+            <h3>{count(unreadable.length, m.home.unreadable.title)}</h3>
+            <p>{m.home.unreadable.lede}</p>
+            <ul>
+              {unreadable.map((record) => (
+                <li key={record.id}>
+                  <strong>{record.title ?? m.home.unreadable.untitled}</strong>{" "}
+                  <code>{record.id.slice(0, 8)}</code>
+                  <div>{format(m.home.unreadable.problem, { issues: record.issues })}</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void exportUnreadable(record.id).then((result) =>
+                        setUnreadableNote((current) => ({
+                          ...current,
+                          [record.id]: result === "missing" ? m.home.unreadable.missing : result === "cancelled" ? "" : m.home.unreadable.exported
+                        }))
+                      );
+                    }}
+                  >
+                    {m.home.unreadable.export}
+                  </button>{" "}
+                  {unreadableNote[record.id] ? <span role="status">{unreadableNote[record.id]}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         {filteredSummaries.length > 0 && shelfMode === "shelf" ? (

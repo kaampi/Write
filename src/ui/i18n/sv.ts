@@ -117,6 +117,15 @@ export const sv: Messages = {
     searchPlaceholder: "Sök manus…",
     noSearchResults: "Inga manus matchar sökningen.",
     emptyShelf: "Inga manus ännu. En titel räcker för att börja.",
+    unreadable: {
+      title: { one: "{count} manus kunde inte läsas", other: "{count} manus kunde inte läsas" },
+      lede: "Uppgifterna finns kvar på den här enheten och inget har raderats eller ändrats. Exportera en rå kopia innan du provar något annat.",
+      untitled: "Post utan titel",
+      export: "Exportera rå kopia",
+      exported: "Sparad.",
+      missing: "Posten finns inte längre.",
+      problem: "Problem: {issues}"
+    },
     delete: "Radera",
     deleteConfirm: "Radera “{title}”? Det går inte att ångra.",
     replaceConfirm: "Ersätt “{title}” med den här säkerhetskopian? Allt som skrivits sedan den filen går förlorat.",

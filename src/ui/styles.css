@@ -2095,6 +2095,31 @@ button:disabled {
   color: var(--text-dim);
 }
 
+.unreadable-manuscripts {
+  margin: 1rem 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.unreadable-manuscripts h3 {
+  margin: 0 0 0.3rem;
+}
+
+.unreadable-manuscripts ul {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.unreadable-manuscripts li > div {
+  color: var(--text-dim);
+  font-size: 0.9em;
+  margin: 0.2rem 0 0.4rem;
+}
+
 .book-shelf ul {
   list-style: none;
   margin: 0;

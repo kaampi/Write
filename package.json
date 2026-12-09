@@ -1,6 +1,6 @@
 {
   "name": "storybook-ai",
-  "version": "1.0.326",
+  "version": "1.0.327",
   "description": "kaampi Write — local-first prose tool. The Story Bible holds truth. The model drafts. You decide.",
   "type": "module",
   "private": true,

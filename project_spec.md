@@ -11794,6 +11794,30 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.326 → v1.0.327 (2026-12-09): Synlig återhämtning för
+oläsliga manus (W-004).** Mats godkände förslaget ("Ja, bygg det") efter
+frågan om ett oläsligt manus är oåterkalleligt. Ett lagrat manus som inte
+klarar schemat utelämnades tidigare ur hyllan utan tecken (raden raderades
+aldrig, men syntes inte, och den vanliga backupen kan inte tas på den
+eftersom den går via samma schematolkning).
+
+- `BookRepository.listUnreadable()` listar rader som inte tolkas
+  (`{id, title?, issues}`; `issues` är bara fältsökväg och meddelande, aldrig
+  manustext) och `rawRecord(id)` ger den lagrade raden otolkad. Inget skrivs,
+  repareras eller raderas.
+- Startsidan visar "N manus kunde inte läsas" med titel, kort id, problem och
+  knappen **Exportera rå kopia** (JSON med `kind:
+  "kaampi-write.unreadable-manuscript-row"`, medvetet inte en backup, så
+  importen avvisar den). Tom-hylla-texten visas inte när bara oläsliga poster
+  finns. Texter på en, sv och nb.
+- Ingen automatisk reparation; det är ett separat beslut efter att vi sett
+  vilka skador som faktiskt förekommer.
+- Prov: 3 enhetsprov (listar utan att ändra raden, rå rad oförändrad inkl.
+  okända fält, issues utan manustext) och 1 e2e (hyllnotis, export, raden
+  finns kvar efter omladdning). Mutationskontroller: borttagen schematolkning
+  fäller enhetsproven, borttaget tom-hylla-villkor fäller e2e. `tsc` rent,
+  build rent, 1408/1408 vitest, 39/39 e2e.
+
 **Ändringslogg v1.0.325 → v1.0.326 (2026-12-08): Fråga först vid
 återställning över delat manus; W-004 fortsätter.** Mats beslut på mitt
 fynd från v1.0.325: "Fråga först vid återställning, fortsätt med W-004".

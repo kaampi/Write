@@ -9,6 +9,12 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.327] - 2026-12-09
+
+### Added
+- A manuscript that is stored on this device but cannot be read (damaged, or written in a form this version does not understand) is no longer invisible. The home screen now says "N manuscripts could not be read", shows the record's title and a short problem summary (field names only, never manuscript text), and offers **Export raw copy**, which saves the stored record exactly as it is as a JSON file. Nothing is deleted, repaired or rewritten, and the empty-shelf message no longer appears when only unreadable records exist. The exported file is deliberately not a backup and cannot be imported as one. (W-004)
+- Tests for the repository listing and raw export (including that listing never changes the stored row) and an end-to-end test of the shelf notice and export.
+
 ## [1.0.326] - 2026-12-08
 
 ### Changed

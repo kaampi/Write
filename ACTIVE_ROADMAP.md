@@ -71,7 +71,9 @@ Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk C
 
 **Inventerat sedan förra uppdateringen:** Core privata ögonblicksbilder (`CoreSyncOutbox`): nycklad på manus-id, nyare spar ersätter det köade, lagrar en kopia av Book (ögonblicksbild i tid, inte en spegel), bara aktiv med automatisk kontrollpunkt påslagen, av som standard på ny installation. Illustrationsstilar: `Book.illustration_style` är en stil-id-sträng, stilarna ligger i egen store; beteende vid saknad egen stil efter återställning **ej verifierat**.
 
-**Återstår inom W-004:** verifiera saknad egen illustrationsstil efter återställning, ytterligare äldre backupformat än 1, serier som oläsliga poster, synlig recovery för oläsliga manus (kräver godkänd avgränsning), och återställning på annan installation mot en faktisk Core.
+**Genomfört 2026-12-09 (1.0.327):** synlig återhämtning för oläsliga manus (hyllnotis + rå export, inget raderas eller repareras). Automatisk reparation är inte gjord och kräver eget beslut.
+
+**Återstår inom W-004:** verifiera saknad egen illustrationsstil efter återställning, ytterligare äldre backupformat än 1, serier som oläsliga poster, och återställning på annan installation mot en faktisk Core.
 
 ## W-001 – ursprunglig inventering (historik)
 
