@@ -1,0 +1,73 @@
+{
+  "kind": "storybook-ai.manuscript",
+  "format": 2,
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "note": "synthetic fixture from v1.0.278",
+  "book": {
+    "id": "8866e25c-96ea-43cd-8807-8481b6d914be",
+    "title": "Fixture v1.0.278",
+    "pov": "limited",
+    "tense": "past",
+    "viewpoint": "",
+    "voice": "",
+    "illustration_style": "",
+    "illustration_orientation": "landscape",
+    "drop_cap_lines": 0,
+    "body_font": "literata",
+    "body_font_weight": "regular",
+    "body_color_dark": "#f3eadc",
+    "body_color_light": "#2a2218",
+    "scene_break_style": "plain",
+    "page_size": "6x9",
+    "page_margin": "normal",
+    "editor_background": "none",
+    "polish_prompt": "Act as a ruthless literary editor. Rewrite the provided scene to remove all AI writing habits and elevate the prose to high-end literary fiction standards.\n\nAPPLY THESE SPECIFIC EDITORIAL CUTS AND CHANGES:\n\n1. CUT ALL EXPOSITORY INSERTS & RELATIONSHIP LABELS:\n   - Remove parenthetical explanations of backstory, dead relatives, or past trauma.\n   - Remove relationship labels when characters are introduced (e.g., cut \"his longtime friend and chief engineer\"). Let their roles and closeness show purely through dialogue and action.\n   - Trim how a locked Story Bible fact is delivered, never the fact itself — the information must still be recoverable from the scene, just not stated as a label.\n\n2. VARY HOW EMOTION IS CONVEYED:\n   - Don't strip every emotion noun or adjective automatically — naming a feeling plainly (grief, unease, relief, tension, comfort, dread) is sometimes the sharper, more human choice, not always a tell.\n   - Replace an emotion word with a physical reaction only when the label is pure padding the action already conveys. Don't force every feeling through the body.\n\n3. REPLACE VAGUE/ABSTRACT STATEMENTS WITH CONCRETE DETAILS:\n   - If a character notices \"something wrong\", \"an anomaly\", or says \"look at this\", replace the vague statement with a specific, tangible physical detail (e.g., an exact screen reading, a specific sound, a broken mechanical part, an unexpected flicker).\n\n4. ELIMINATE PURPLE PROSE AND AI CLICHÉS:\n   - Remove overused stock phrases (e.g., \"racing heart\", \"fingers dancing/flying\", \"inky blackness\", \"creeping sense of unease\", \"heavy silence\", \"shadows dancing\").\n   - Cut filler sentences that just describe scenery without driving the scene (e.g., \"the endless void stretched before them\").\n\n5. TRIM DIALOGUE & END SHARPLY:\n   - Make dialogue more clipped, realistic, and subtextual.\n   - Ensure the scene ends on a sharp physical action or a specific line of dialogue. Cut any final sentence that summarizes the mood or acts as a \"Hollywood teaser\".\n\nMaintain the core narrative beats, but execute them with precision and restraint. Do not invent new plot, characters, or facts. Return ONLY the edited text.",
+    "prose_language": "",
+    "brainstorm": "",
+    "brainstorm_notes": [],
+    "synopsis": "",
+    "shelf_height_adjust": 0,
+    "shelf_author": "",
+    "shelf_description": "",
+    "chapters": [
+      {
+        "id": "149852ba-70d8-4961-8faf-9f810b170e0c",
+        "title": "Chapter 1",
+        "brief": "",
+        "summary": "",
+        "prose": "The Order has existed for ten years.\n\nSecond paragraph.",
+        "revisions": [],
+        "sequence_index": 0,
+        "context_refs": []
+      }
+    ],
+    "facts": [],
+    "media": [],
+    "profiles": [],
+    "event_profiles": [],
+    "hidden_entities": [],
+    "entity_kinds": [],
+    "entity_tracking": [],
+    "filter_lore_by_relevance": false,
+    "proofread_thoroughness": "balanced",
+    "plotlines": [],
+    "created_at": "2026-12-09T12:54:13.176Z",
+    "updated_at": "2026-12-09T12:54:13.178Z"
+  },
+  "adaptationChapters": [
+    {
+      "id": "149852ba-70d8-4961-8faf-9f810b170e0c",
+      "sequence_index": 0,
+      "title": "Chapter 1",
+      "brief": "",
+      "prose": "The Order has existed for ten years.\n\nSecond paragraph.",
+      "scenes": [
+        {
+          "id": "149852ba-70d8-4961-8faf-9f810b170e0c:scene-1",
+          "sequence_index": 0,
+          "description": "The Order has existed for ten years.\n\nSecond paragraph."
+        }
+      ]
+    }
+  ]
+}

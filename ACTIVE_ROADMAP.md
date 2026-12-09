@@ -68,7 +68,7 @@ Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk C
 | Series | IndexedDB, store `series` | Nej (Book bär bara `series_id`) | Saknad serie flaggas i gränssnittet; delat manus pausar med fel "Resolve the missing series…" och behåller valet (provat) |
 | Delningsval (Sandbox/Comic) | IndexedDB `storybook-core-sharing` | Nej | Inget val finns; inget skickas; Cores faktiska behörigheter adopteras när Core-dialogen öppnas (provat) |
 | Core privata ögonblicksbilder (kö) | IndexedDB `storybook-core-outbox` | Nej | Ej inventerat i detalj |
-| Illustrationsstilar | IndexedDB, store `illustration_styles` | Ej undersökt | Ej inventerat |
+| Illustrationsstilar | IndexedDB, store `illustration_styles` | Bara promptstexten (i `Book.illustration_style`); stilens namn, taggar och exempelbild ingår inte | Texten överlever och visas som "egen stil"; biblioteksraden saknas (provat) |
 | Anslutning, API-nyckel, modellval, anslutningsprofiler | localStorage (enhetslokalt) | Nej, avsiktligt | Anges om på ny installation |
 
 **Provresultat:** Båda halvorna av Codex gemensamma prov håller redan i Writes del: väntande överföring överlever omstart och skickas en gång med senaste manus (sändningen laddar om vid sändtillfället, ingen gammal begäran ligger i kön); en återställd backup på annan installation skickar inget och adopterar Cores bekräftade länk, och Cores svar skriver aldrig över ett väntande lokalt val. 9 nya prov i `tests/persistence/core-restore-sharing.test.ts`.
@@ -81,7 +81,12 @@ Produktägaren gav klartecken till avgränsningen: inventering, prov med falsk C
 
 **Genomfört 2026-12-09 (1.0.327):** synlig återhämtning för oläsliga manus (hyllnotis + rå export, inget raderas eller repareras). Automatisk reparation är inte gjord och kräver eget beslut.
 
-**Återstår inom W-004:** verifiera saknad egen illustrationsstil efter återställning, ytterligare äldre backupformat än 1, serier som oläsliga poster, och återställning på annan installation mot en faktisk Core.
+**Kontroller 2026-12-09 (endast prov, ingen appkod ändrad):**
+- **Äldre backupformat:** format 0 har aldrig funnits; äldsta formatet är 1 (v1.0.0). Backuper genererade av riktiga äldre utgåvor (v1.0.0, v1.0.29, v1.0.100: format 1; v1.0.200, v1.0.278, v1.0.279: format 2) återställs, behåller prosan och rundar genom lagringen, och nyare fält får standardvärden. Saknat `format` tolkas som nuvarande, `format > 2` avvisas. Fixturerna ligger i `tests/fixtures/backups/`.
+- **Egen illustrationsstil efter återställning:** `Book.illustration_style` är själva promptstexten (inte ett id), så texten överlever. Stilens namn, taggar och exempelbild ligger bara i biblioteket och ingår inte i backupen, så på en annan installation visas texten som "egen stil" utan det namngivna biblioteksvalet. Fynd, ej åtgärdat.
+- **Serier som oläsliga poster:** en serie som inte klarar schemat utelämnas ur listan utan tecken, `get()` kastar `SeriesSchemaValidationError`, raden rörs aldrig, och manus som hör till serien öppnas som vanligt. Samma osynlighet som för manus tidigare. Fynd, ej åtgärdat; en motsvarande hyllnotis kräver ert godkännande.
+
+**Återstår inom W-004:** återställning på annan installation mot en faktisk Core (kräver er Codex-installation), serverbyte och köernas mottagaridentitet (WCG-02-prov, kräver ett Codex-kontrakt för identitet), och beslut om de två fynden ovan.
 
 ## W-001 – ursprunglig inventering (historik)
 

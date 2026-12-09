@@ -1,0 +1,39 @@
+{
+  "kind": "storybook-ai.manuscript",
+  "format": 1,
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "note": "synthetic fixture from v1.0.29",
+  "book": {
+    "id": "294bf482-bbfd-41a7-91f8-a9265a1d756d",
+    "title": "Fixture v1.0.29",
+    "pov": "limited",
+    "tense": "past",
+    "viewpoint": "",
+    "voice": "",
+    "illustration_style": "",
+    "illustration_orientation": "landscape",
+    "prose_language": "",
+    "brainstorm": "",
+    "brainstorm_notes": [],
+    "synopsis": "",
+    "chapters": [
+      {
+        "id": "33967910-fe3c-43e2-8cba-8e59999eaf0d",
+        "title": "Chapter 1",
+        "brief": "",
+        "prose": "The Order has existed for ten years.\n\nSecond paragraph.",
+        "revisions": [],
+        "sequence_index": 0
+      }
+    ],
+    "facts": [],
+    "media": [],
+    "profiles": [],
+    "event_profiles": [],
+    "hidden_entities": [],
+    "entity_kinds": [],
+    "plotlines": [],
+    "created_at": "2026-12-09T12:54:10.035Z",
+    "updated_at": "2026-12-09T12:54:10.036Z"
+  }
+}
