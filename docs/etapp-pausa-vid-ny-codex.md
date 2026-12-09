@@ -142,3 +142,27 @@ Jag har inte provat hur en äldre Write hanterar extra fält i köposterna. Rade
 - **Köerna ligger fortfarande i `storybook-core-outbox` / `storybook-core-sharing`.** Nedgraderingsprovet kräver egna databaser i Write 2.0 (hänger på namnbytet) innan en bunden kö får ligga i en profil som äldre Write kan öppna.
 - **Läsande anrop utöver bryggans nuvarande v1-kommandon** (karaktärslistning, revisionsläsning via v2) finns inte i Write än; när de byggs ska de gå genom `core_call`/`call_pinned`.
 - Cert-giltighet, värdnamn och kedja kontrolleras medvetet inte; nyckeln är identiteten.
+
+## 13. Codex bekräftelse och nästa steg (2026-12-09)
+
+**[Beslutat]** (Codex-sidan, efter A/B-provet)
+- **Write 2.0 pausar och behåller överföringen när serverns identitet inte kan verifieras.** Varken inloggningsnyckel eller bokdata får skickas, **även om adressen är välkänd**, och alltså även för en Codex v1 över vanlig http. Är en tidigare verifierad Codex bara avstängd ska posten **vänta** och kunna återupptas när samma Codex och installation är tillbaka.
+- **Läsande v2-anrop** (rättighetskontroll, reconcile, listning av delade karaktärer, revisionsläsning) använder samma pinnade klient. Servernyckeln kontrolleras på varje ny anslutning innan installationsnyckeln skickas. Är identiteten okänd behåller Write senast kända rättigheter och lokala kopior.
+- **Gemensam verifiering godtagen:** serverbytet är verifierat för Write `b859865` och Codex Dev `a4b3762` (Linux, B noll HTTP-anrop även vid byte mitt i kön).
+- **Kvar före leverans (Codex):** (1) egna ködatabaser för Write 2.0, (2) prov i installerad Write Dev på Windows där parkopplingen sparas och läses tillbaka från nyckelringen efter omstart, (3) en bekräftad lyckad publicering hos A (kvittensen).
+
+**[Byggt efter bekräftelsen, `kaampi/write2` gren `feat/pinned-codex-identity`, commit `f5fbb0a`]**
+- `core_call` utan verifierad parkoppling **vägrar innan något nätverk används** (inget token, inga bokdata, inte ens mot välkänd adress). Provat: en TLS-server får noll application-byte, och vanlig http vägras.
+- De overifierade v1-parkopplingsvägarna **`core_pair` och `core_auto_claim` är avstängda** (de skickade parkopplingsnyckeln till det som svarade på en overifierad adress). Parkoppling sker bara med `core_pair_verified` (https + jämfört fingeravtryck). **Konsekvens:** en Codex v1 över http (standardadressen) kan inte längre parkopplas i Write 2.0; dialogen säger det. Den bokfria Codex-dialogen (`CodexConnectDialog`) använder fortfarande den gamla vägen och visar bryggans felmeddelande; den bör byggas om.
+- "Nåbar" (`core_connection`) betyder nu att den **parkopplade** Codex bevisade sig över den pinnade anslutningen; utan parkoppling görs inget anrop.
+- Anslutningsdialogen läser och adopterar rättigheter (`reconcile`, privata versioner) **bara från den verifierade Codex** och behåller annars senast kända rättigheter. `reconcile` får den verifierade identiteten som källa.
+- Köernas databasnamn är samlade i `coreQueueNames.ts`. **Namnen är oförändrade** tills Write 2.0:s namn är beslutade; egna databaser är alltså ännu inte på plats.
+- Ett ignorerat prov `live_keyring_pairing_round_trip` provar lagring och återläsning av parkopplingen i systemets nyckelring under ett engångsnamn (rör aldrig en riktig installations parkoppling). Det är **kompilerat men inte körbart i molncontainern** (ingen hemlighetstjänst).
+- Prov: Rust 15 + 18 (1 nytt: ingenting skickas utan verifierad parkoppling) + 5 ignorerade live-prov, `tsc`, build, vitest 1426 + 5 förväntade fel, e2e 35/35, och det levande A/B-provet 4/4 efter ändringen.
+
+**Windows-prov som återstår (för er eller Codex):**
+1. På Windows: `cd src-tauri && cargo test --workspace --lib live_keyring_pairing_round_trip -- --ignored --nocapture` ska skriva `KEYRING ok`.
+2. I installerad Write Dev: parkoppla med https-adress och jämfört fingeravtryck, avsluta appen helt, starta om, öppna Codex-dialogen. Parkopplingen ska finnas kvar och en överföring godkänd före omstarten ska fortfarande vara bunden till samma Codex.
+3. Kör A/B-provet på Windows: `CODEX_REPO=<Codex2> npx vitest run --config vitest.live.config.ts`.
+
+**Fråga till Codex:** vilken väg ska Write 2.0:s kö använda för att publicera ett manus till Codex Dev? Write skickar idag v1-sökvägar (`/v1/shared-manuscripts/…`), som kreativprofilen inte tycks servera (kvittensen hos A kan därför inte bekräftas). Utan en v2-väg för publicering går den bekräftade lyckade publiceringen inte att visa.
