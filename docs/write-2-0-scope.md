@@ -79,3 +79,24 @@ Jag har inte kontrollerat Codex-sidans tidsplan för v2. Ordningen mellan 5 och 
 - Första lanseringens exakta innehåll utöver Write 2.0 och Codex 2.0 är inte avgränsat här.
 - Sammanställt ur våra egna dokument och samtal. `write2` är inte genomgången i detalj. Det jag vet om den är att den är en import av v1.0.323 med samma lagringsnamn.
 - Beskrivningarna i punkt 3, 5 och 7 är utkast, inte godkända etapper.
+
+## 9. Namn för Write 2.0 (beslutat 2026-12-09, Dev först)
+
+**Beslut:** visningsnamnet är **kaampi Write** (kortform **Write**). Under förlansering heter bygget **kaampi Write Dev**. Bara "kaampi" används inte, eftersom det är familjens märke. Gamla backuper ska kunna läsas in antingen som backup direkt eller via Import.
+
+| Vad | Dev (byggt) | Lansering (förslag, ej byggt) |
+|---|---|---|
+| Visningsnamn | kaampi Write Dev | kaampi Write |
+| Identifierare | `se.ocedo.kaampiwrite.dev` | `se.ocedo.kaampiwrite` |
+| Deep-link | `kaampiwritedev://` | `kaampiwrite://` |
+| Nyckelring | tjänst `se.ocedo.kaampiwrite.dev.core`, poster `write-token`, `write-verified-codex` | `se.ocedo.kaampiwrite.core` |
+| Bokdatabas | `kaampi-write-dev` | `kaampi-write` |
+| Ködatabaser | `kaampi-write-dev-core-outbox`, `kaampi-write-dev-core-sharing` | `kaampi-write-core-…` |
+| `localStorage`-prefix | `kaampi-write-dev.` | `kaampi-write.` |
+| Cargo / npm | `kaampi-write-desktop` / `kaampi-write` | samma |
+| Backupens `kind` | skriver `kaampi-write.manuscript`, läser även `storybook-ai.manuscript` | samma |
+| `sourceApp` i exporten | `storybook-ai` (oförändrad: kontrakt mot andra appar) | byts när Codex, Explore och Comic accepterar det nya värdet |
+
+**Byggt i `kaampi/write2`, gren `feat/write-dev-names`** (lokal, ej pushad): ett ställe (`src/profile.ts`) namnger böcker, köer och inställningar; resten av appen använder det. Dev delar därmed inga data, ingen nyckelring och ingen databas med Write 1.x, och en äldre Write kan aldrig öppna eller tömma en bunden kö. Ett prov säger att namnen i `index.html` och `profile.ts` är lika, att de inte är de gamla, och att backupar skrivs med nya `kind` men läses med båda. Äldre utgåvors backuper (v1.0.0 till v1.0.279) läses fortfarande (fixturerna provas).
+
+**Kvar:** installationsfilernas namn och CI-arbetsflödena (artefaktnamn som `storybook-ai-windows-installer`, `StoryBook-AI-Setup.exe`) är inte ändrade; uppdateringskontrollen frågar fortfarande efter nyaste Write 1.x och bör inte erbjuda 1.x som uppdatering till Dev (öppet: var 2.0 publiceras); Codex-värdena `app: "storybook"` och `owner_app: "storybook"` är kontrakt mot Codex och ändras inte ensidigt; Windows- och macOS-installationen är inte provad med de nya namnen.
