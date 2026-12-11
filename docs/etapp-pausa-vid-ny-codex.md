@@ -208,3 +208,16 @@ Jag har inte provat hur en äldre Write hanterar extra fält i köposterna. Rade
 - Läsande v2-anrop för karaktärer (listning av delade karaktärer, revisionsläsning) finns inte i Write än.
 - `CodexConnectDialog` (bokfria dialogen) använder fortfarande den avstängda v1-parkopplingen.
 - Mottagare är hela installations-ID:n som ägaren klistrar in; ingen lista från Codex finns att välja bland (Codex-kontraktet har inget anrop för det).
+
+## 16. Sammanslagen gren ovanpå `main` (2026-12-11)
+
+**Bakgrund.** `kaampi/write2` `main` hade gått före mina grenar med tre commits av `ocedo-apps` (7–8 dec): Write Dev-profil (`b8f026a`: byggbrytare `VITE_WRITE_PROFILE` / cargo-feature `dev-profile`, identifierare `se.kaampi.write.dev`, egen nyckelring, port 43129, `-dev`-suffix på databaser), destinationsbundna köer (`6b3a5a3`, WCG-02: köposter stämplas med den valda Codex-adressen) och en dialogrättning (`c08b63e`). Två öppna PR:er (#1 Windows-installation, #3 uttrycklig karaktärsöverföring) från 6 dec ingår inte.
+
+**Byggt:** `kaampi/write2`, gren `integrate/write-dev-v2`, commit `d15766290ad9f43036d23004bb3f3f27e49b6c53` (lokal, ej pushad; bygger direkt på `main` `c08b63e`).
+- `main` är basen. Mitt permanenta namnbyte är **borttaget**; `main`s profilbrytare och namn gäller (`se.kaampi.write.dev`, nyckelring `se.kaampi.write.dev.core` / `write-dev`, port 43129, uppdateringskontroll och automatisk parkoppling avstängda i Dev).
+- **Båda köskydden gäller samtidigt.** Arbete stämplat för en annan adress ligger kvar pausat (`main`). Varje sändning kräver dessutom den verifierade Codex-identiteten (pinnad TLS 1.3, fingeravtryck + installations-ID) och, för manus, en kontrollerad kvittens. Knappen "skicka till den valda Codex" (`rebindBlocked`) flyttar bara adressen och kan aldrig hoppa över identitetskontrollen.
+- **Ovanpå det:** pausläget och förhandsvisningen, återhämtning för oläsliga manus och serier, prov för äldre backuper, Codex v2-manus (mottagare som installations-ID, kvittens före klar, konfliktläge), det levande A/B-provet mot Codex Dev `0e7eded`. Överföringarna tar nu `coreUrl` som andra argument (som `main`s köer gör) och förväntad version som tredje.
+- **Namn efter produktägarens besked:** identifierare `se.kaampi.write.dev` (oförändrad från `main`); databaser `kaampi-write` (böcker), `kaampi-write-core-outbox` och `kaampi-write-core-sharing`, med `-dev` i Write Dev, och inställningsprefix `kaampi-write.`. Bygget delar därmed ingen lagring med Write 1.x; en 1.x-bok kommer via backup (båda `kind` läses). Backupens `kind`, `sourceApp` och Codex `app`/`owner_app` är kontrakt och oförändrade. **Konsekvens:** befintlig Write Dev-data i `storybook-ai-dev` syns inte längre (förlansering).
+- **Prov:** `tsc`, build, vitest 1449, Playwright 35/35, Rust 15 + 28 (även med `dev-profile`), levande A/B-prov 6/6 mot Codex Dev `0e7eded`.
+
+**Kvar (ej gjort):** PR #1 (Windows-paketering, CI-röktest och testprotokollet för installerad Write Dev, `docs/write-dev-windows.md`) och PR #3 (karaktärsöverföring) är inte ombaserade; deras isolering har `main` till stor del ersatt. Produktionsidentifierare och nyckelring för lanseringen (utan `.dev`) är inte beslutade eller byggda. Windows, macOS och installerad app är oprovade.
