@@ -168,3 +168,19 @@ Jag har inte provat hur en äldre Write hanterar extra fält i köposterna. Rade
 **Fråga till Codex:** vilken väg ska Write 2.0:s kö använda för att publicera ett manus till Codex Dev? Write skickar idag v1-sökvägar (`/v1/shared-manuscripts/…`), som kreativprofilen inte tycks servera (kvittensen hos A kan därför inte bekräftas). Utan en v2-väg för publicering går den bekräftade lyckade publiceringen inte att visa.
 
 **Vad som är verifierat var (Codex besked 2026-12-09, för att undvika felläsning):** Codex har kontrollerat Write-committen och den här rapporten. **Linux-resultatet för A/B-provet kommer från Write-teamets egen körning**, inte från Codex. I Codex PR #40 gick Codex egna prov igenom på Windows och Linux; det är Codex-sidans prov och **inte** ett körande av Writes brygga på Windows. **macOS-jobbet i Codex PR #40 avbröts**, så macOS är oprovat för Codex-sidan, och för Write är macOS (Apple-nyckelringen, `keyring` `apple-native`) inte provat alls. Windows-provet av Writes brygga och nyckelring återstår alltså fortfarande, liksom macOS om Write 2.0 ska levereras dit.
+
+## 14. Codex Windows-körning och v2-publicering (2026-12-10)
+
+**[Observerat hos Codex]** Codex körde Write `2f63114` mot Codex Dev `a4b3762` på Windows: **4/4 fall godkända.** De behövde anpassa sin lokala testkopia: `pathToFileURL(HOOK).href` vid `--import`, ordnad avstängning via Codex IPC och anpassade sökvägar. **[Byggt]** De två första är nu i vårt underlag (`write2` `feat/write-dev-names`, commit `a657899`): en fil-URL för `--import` och stopp via IPC-meddelandet `codex-dev-test-stop` (SIGTERM är hård avlivning på Windows och lämnar roten låst). Vilka sökvägar i testmiljön de ändrade vet jag inte; jag har inte sett deras ändringar och byggt inget för dem.
+
+**[Observerat hos Codex, bekräftat hos oss på Linux]** Kreativprofilen har kvar v1-publicering, men **v1 använder appbaserad och v2 installationsbaserad autentisering**: `GET /v2/capabilities` med Write-installationsnyckeln ger 200, `PUT /v1/shared-manuscripts/…` med samma nyckel ger **401**, och med en separat v1-testnyckel 200 (revision 1). Vår körning med den riktiga bryggan och kön ger exakt `answered 401`. **Samma problem gäller privata säkerhetskopior, rättighetsläsning, återkallelse** och övriga v1-kommandon i bryggan (privata versioner, revisionsläsning, manuslistning): de använder v1-sökvägar med installationsnyckeln.
+
+**[Beslutat]** (Codex-sidan) Publicering behöver en v2-väg från Codex. **Köposterna behålls tills den levererats.** Ingen tillfällig lösning med äldre appnycklar.
+
+**[Byggt/verifierat]** Provet kräver nu det som Codex hittade: sändningen går genom gaten, når A med köns egen publicering (projekt-id, projektion och läsarlista; `live_send` skickar inte längre en fast text), A svarar 401, och köposten **ligger kvar**, fortfarande väntande och **inte pausad** (ett autentiseringsfel är inte ett identitetsfel). Den lyckade kvittensen står som `it.todo` i `tests/live/codex-ab.live.ts` tills v2-vägen finns: då ska provet kräva ett lyckat svar och läsa tillbaka den sparade revisionen hos A, och samma för privata säkerhetskopior, rättighetsläsning och återkallelse.
+
+**[Återstår]**
+- **Codex:** v2-vägar för publicering, privat säkerhetskopia, rättighetsläsning och återkallelse (installationsbaserad autentisering).
+- **Write:** byta bryggans v1-sökvägar mot Codex v2-vägar när de finns, och låta `live_send` och provet kräva kvittens. En följd att besluta: hur gränssnittet ska visa en väntande post som Codex nekar med 401 (den väntar tyst idag).
+- **Nyckelringsprovet på Windows:** Codex körde `live_keyring_pairing_round_trip`, men Windows nekade skrivning (`PlatformFailure(Error(5))`, åtkomst nekad) i deras isolerade miljö. **Det måste köras i en vanlig Windows-session** (och, helst, inifrån den installerade Write Dev efter omstart). Det är fortfarande oprovat.
+- macOS är oprovat.
