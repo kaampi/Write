@@ -1,6 +1,6 @@
 # Etappbeskrivning (utkast): beständigt kort-ID
 
-**Status: UTKAST, ej godkänd.** Skriven 2026-12-15 på produktägarens begäran. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) byggs ingen ny etapp utan godkänd beskrivning. Etappen hör till Write 2.0 (`kaampi/write2`), inte den utgivna Write 1.x.
+**Status: UTKAST med produktägarens beslut 1–5 (2026-12-15, avsnitt 10). Etappen som helhet är ännu inte godkänd.** Skriven 2026-12-15 på produktägarens begäran. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) byggs ingen ny etapp utan godkänd beskrivning. Etappen hör till Write 2.0 (`kaampi/write2`), inte den utgivna Write 1.x.
 
 Märkning: **[Beslutat]** av produktägaren, **[Observerat i kod]** läst i Write 1.0.329 (`write2` har samma lagringskod, men jag har inte kört något av det här mot `write2`), **[Verifierat med prov]** prov körda, **[Föreslaget]** ej beslutat, **[Ej provat]**.
 
@@ -40,9 +40,9 @@ Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-o
 
 ## 4. Förslag
 
-**[Föreslaget]**, två vägar. Jag rekommenderar väg A.
+Två vägar beskrevs; produktägaren valde väg A (avsnitt 10).
 
-### Väg A (rekommenderad): kortregister, `entity_ref` behålls oförändrad
+### Väg A (**[Beslutat]** 2026-12-15): kortregister, `entity_ref` behålls oförändrad
 
 - Ny valfri lista i boken: `cards: [{ card_id, entity_ref, label, legacy_refs[] }]`.
   - `card_id`: UUID, skapas en gång, ändras aldrig, återanvänds aldrig.
@@ -53,10 +53,10 @@ Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-o
 - Faktaextraktion och Bible-panelen **slår upp kortet via registret** (namn, alias, äldre nycklar) i stället för att härleda nyckeln ur namnet. Ett nytt kort med ett gammalt namn efter omdöpning blir inte längre det gamla kortet utan att författaren väljer det.
 - **Fördel:** inget befintligt data skrivs om, och export, serieimport och sandbox-ID:n fungerar oförändrat. **Nackdel:** två identiteter lever sida vid sida (`entity_ref` för det som finns, `card_id` för det nya). Det måste stå tydligt i koden vem som får använda vilken.
 
-### Väg B: byt nyckeln överallt
+### Väg B (vald bort): byt nyckeln överallt
 
 - Alla tabeller (cirka tio) och alla uppgifter skrivs om så att `entity_ref` blir `card_id`.
-- **Fördel:** en enda identitet. **Nackdel:** en stor migrering av varje bok, serieimport och export mot andra appar måste skrivas om, och en felaktig migrering kan skada riktiga böcker. Jag rekommenderar inte detta i första steget.
+- **Fördel:** en enda identitet. **Nackdel:** en stor migrering av varje bok, serieimport och export mot andra appar måste skrivas om, och en felaktig migrering kan skada riktiga böcker. Valdes bort.
 
 ## 5. Migrering av befintliga böcker
 
@@ -75,6 +75,7 @@ Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-o
 - **Sammanslagning** (`mergeEntities`) behåller det överlevande kortets `card_id`. Det borttagna kortets `card_id` sparas på det överlevande som en **omdirigering**, så att länkar och sidor som pekade på det följer med (fördjupningsdokumentet: sidor och ankare flyttas till det överlevande kortet). Dess `entity_ref` läggs i `legacy_refs`.
 - **Radering** (`deleteEntity`) tar bort kortposten men aldrig ett länkat material: en sida får bli en sida utan kort (samma regel som i fördjupningsdokumentet).
 - Ett kort-ID som en gång funnits återanvänds aldrig.
+- **Ångra sammanslagning [Beslutat som mål, begränsad form föreslagen].** `applyMerge` är en ren funktion (bok in, bok ut) som ändrar åtta tabeller (`facts`, `profiles`, `media`, `event_profiles`, `hidden_entities`, `entity_kinds`, `entity_tracking`, `entity_private_notes`) och aldrig raderar något **[Observerat i kod]**. Därför går det att ångra, men inte helt enkelt om författaren hunnit ändra mer. Förslag: vid sammanslagningen sparas en **ångerpost** (bara de berörda raderna: de flyttade uppgifternas ursprungliga `entity_ref`, `entity_label` och `superseded_by`, samt de förlorande korten och sidotabellernas rader för dem) tillsammans med en fingeravtryckssumma av de berörda raderna efter sammanslagningen. **Ångra är tillgängligt så länge de raderna är oförändrade**; har författaren ändrat dem sedan dess (en ny uppgift på det sammanslagna kortet, redigerad profil) erbjuds i stället "Dela upp kort" som inte är byggd i den här etappen, och dialogen säger det. Prosa påverkas aldrig. Arbetet är medelstort (avsnitt 9 har prov) och byggs som **sista steget i etappen**, så att det kan lyftas ut utan att resten blockeras. **[Ej provat]**.
 
 ## 7. Serier och andra appar
 
@@ -89,7 +90,7 @@ Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-o
 - `cards` är ett nytt valfritt fält på bokraden. Gamla böcker utan fältet öppnas oförändrade.
 - **[Verifierat med prov]** (se [kompatibilitetsprov/README.md](kompatibilitetsprov/README.md)): en äldre Write som öppnar och sparar en bok tar bort okända fält tyst. En Write 1.x som öppnade en bok från Write 2.0 skulle alltså tappa `cards` och, efter en ny extraktion, kunna dela samma nyckel för två personer.
 - Skyddet är det som redan beslutats: **Write 2.0 har egen appidentitet och egen databas** (`kaampi-write`, Dev: `kaampi-write-dev`), så 1.x öppnar aldrig en 2.0-bok. Böcker flyttas uttryckligen via backup/import.
-- **Backupformat.** Säkerhetskopior med `cards` ska inte kunna läsas tyst som äldre format av en äldre app. Den höjning av backupformatet som fördjupningsetappen planerar (format 3) måste därför införas **i den här etappen** om registret ska med i backupen. **[Öppet]** om denna etapp tar format 3 och sidorna format 4, eller om båda delar format 3 och byggs tillsammans.
+- **Backupformat.** Säkerhetskopior med `cards` ska inte kunna läsas tyst som äldre format av en äldre app. Den höjning av backupformatet som fördjupningsetappen planerar (format 3) måste därför införas **i den här etappen** om registret ska med i backupen. **[Beslutat, överlåtet till mig 2026-12-15]** Den här etappen tar **format 3**; sidor och ankare får **format 4** i sin etapp. Skäl: varje tillägg som en äldre app skulle tappa tyst kräver sin egen spärr, och två etapper som levereras var för sig ska inte tvingas levereras ihop. Det kostar ett format till men ingen extra migrering, eftersom äldre appar redan avvisar nyare format (`newer-format`).
 - Importen av en äldre backup (format 1–2, utan `cards`) bygger registret enligt avsnitt 5.
 - Databasversionen (IndexedDB) behöver inte höjas av den här etappen, eftersom `cards` bor i bokraden. Fördjupningsetappen höjer den.
 
@@ -100,23 +101,31 @@ Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-o
 Före (förutsättningsprov med dokumenterat utfall, som fördjupningsdokumentet kräver):
 1. Två kort med samma namn (`Åsa`, `Asa`).
 2. Ett omdöpt kort och sedan ett nytt kort med det gamla namnet.
+   (Provens utfall tas med i W-004:s namnkollisionsgenomgång, beslut 5.)
 3. Sammanslagning av två kort och vad som händer med profil, bilder, alias, dolda kort och `claimed_by_ref`.
 4. Serieimport där namnet redan finns, och där nyckeln skiljer sig.
 
 Efter bygget:
 - En gammal bok (till exempel de som finns i `tests/fixtures/backups/`) öppnas, migreras och exporteras med **identiska** uppgifter, profiler, bilder och export till andra appar. Jämförelse fält för fält.
 - Rundtur backup → återställning bevarar `card_id`.
+- Sammanslagning följd av ångra ger en bok med identiska uppgifter, profiler, bilder och alias som före sammanslagningen; ångra erbjuds inte när de berörda raderna ändrats.
 - Två personer med liknande namn förblir två kort i extraktion, sammanslagning och serieflöde.
 - Ett skadat register stoppar inte boken, och `chapter.prose` är byte för byte oförändrad.
 - Offline-omstart.
 
-## 10. Beslut som saknas
+## 10. Beslut
 
-1. **Väg A eller B** (avsnitt 4). Jag rekommenderar A.
-2. **Backupformat:** tar den här etappen format 3, eller byggs den ihop med sidor (avsnitt 8)?
-3. **Namnkollisionsregel:** får ett nytt kort med samma namn som ett annat automatiskt en unik nyckel (`asa-2`), eller ska författaren alltid fråga? (Jag föreslår: unik nyckel automatiskt, med ett tydligt meddelande.)
-4. **Redan sammanförda personer:** räcker "Kan vara två kort" med författarens val, eller ska även sammanslagningen kunna ångras?
-5. **Samordning med W-004:s genomgång av namnkollisioner** (fördjupningsdokumentet, avsnitt 5): ska den göras före eller i den här etappen?
+**Beslutade av produktägaren 2026-12-15**
+
+1. **Väg A** (kortregister, `entity_ref` oförändrad).
+2. **Backupformat:** överlåtet till mig, vald så att det blir smidigast: format 3 i den här etappen, format 4 för sidor (avsnitt 8).
+3. **Namnkollision:** unik nyckel (`asa-2`) med tydlig information till författaren, och möjlighet att slå samman korten.
+4. **Ångra sammanslagning:** ja, om det inte är krångligt. Bedömning: **medelstort, ej trivialt** (avsnitt 6). Byggs i begränsad form som sista steg; kan lyftas ut utan att blockera resten. Säg till om du hellre vill vänta med det.
+5. **Samordning med W-004:** överlåtet till mig. Förslag: namnkollisionsgenomgången i W-004 görs **som del av förutsättningsproven** (avsnitt 9) i den här etappen, inte som ett eget arbete före den. Skäl: provets utfall är det som avgör hur migreringen och kollisionsregeln ska se ut, och W-004:s skyddsregler gäller redan här (inget raderas, skadat register stoppar aldrig en bok, `chapter.prose` rörs aldrig).
+
+**Kvar [Öppet]**
+- Serieböcker: hur korten hålls ihop när ett kort får annan nyckel än i föregående bok (avsnitt 7, förutsättningsprov 4).
+- Att etappen som helhet godkänns.
 
 ## 11. Begränsningar
 
