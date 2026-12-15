@@ -1,6 +1,6 @@
 # Etappbeskrivning (utkast): beständigt kort-ID
 
-**Status: UTKAST med produktägarens beslut 1–5 (2026-12-15, avsnitt 10). Etappen som helhet är ännu inte godkänd.** Skriven 2026-12-15 på produktägarens begäran. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) byggs ingen ny etapp utan godkänd beskrivning. Etappen hör till Write 2.0 (`kaampi/write2`), inte den utgivna Write 1.x.
+**Status: GODKÄND av produktägaren 2026-12-15 (beslut 1–5, avsnitt 10). Förutsättningsproven är körda (avsnitt 9b); inget är byggt.** Skriven 2026-12-15 på produktägarens begäran. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) byggs ingen ny etapp utan godkänd beskrivning. Etappen hör till Write 2.0 (`kaampi/write2`), inte den utgivna Write 1.x.
 
 Märkning: **[Beslutat]** av produktägaren, **[Observerat i kod]** läst i Write 1.0.329 (`write2` har samma lagringskod, men jag har inte kört något av det här mot `write2`), **[Verifierat med prov]** prov körda, **[Föreslaget]** ej beslutat, **[Ej provat]**.
 
@@ -79,6 +79,8 @@ Två vägar beskrevs; produktägaren valde väg A (avsnitt 10).
 
 ## 7. Serier och andra appar
 
+**Se avsnitt 9b (P5, P6): serieimporten måste slå upp mot registret.**
+
 **[Observerat i kod]** och **[Föreslaget]**
 
 - `entity_ref` i export (`manuscriptAppExport.ts`) och i serieimport är **kontrakt mot andra appar och mellan böcker**. De fortsätter använda `entity_ref` oförändrat. Det är skälet till väg A.
@@ -113,6 +115,31 @@ Efter bygget:
 - Ett skadat register stoppar inte boken, och `chapter.prose` är byte för byte oförändrad.
 - Offline-omstart.
 
+## 9b. Utfall av förutsättningsproven (2026-12-15)
+
+**[Verifierat med prov]** `docs/kompatibilitetsprov/card-identity.probe.ts`, syntetisk data, kört mot Write 1.0.329-koden **och** mot `write2` (`integrate/write-dev-v2`, 7 av 7 prov, identiskt utfall). Provet är en engångskörning (kopieras till `tests/`, inte en del av ordinarie testkörning).
+
+| Prov | Vad som hände i nuläget | Följd för etappen |
+|---|---|---|
+| P1: `Åsa` finns, extraktionen hittar `Asa` | Båda hamnar på kortet `asa`. Extraktionens "smith" visas som **konflikt** mot Åsas "baker", och "green" läggs som förslag på **Åsas kort**. | Författaren ser en konflikt, inte en ny person. Kollisionsregeln (unik nyckel + upplysning, beslut 3) löser det, men extraktionen måste slå upp via registret och inte via namnets nyckel. |
+| P2: `Anna` döps om till `Annika`, extraktionen hittar en ny `Anna` | Den nya "Anna" hamnar på **Annikas kort** (`anna`), samma konfliktbild. | Samma slutsats. Registret måste komma ihåg att `anna` hör till Annika, och en ny Anna är en fråga till författaren ("samma kort som Annika, eller ny person?"). |
+| P3: sammanslagning `kael` + `captain-kael` | Uppgifter, alias (`K`, `Cap`, `Captain Kael`), dolt-flagga och händelsens deltagare (dubbletter tas bort) följer med korrekt. **`claimed_by_ref` följs inte med:** den pekar kvar på `captain-kael`, ett kort som inte längre finns. | **Ny brist i nuläget.** Sammanslagningen måste flytta `claimed_by_ref` till det överlevande kortet (och `claimed_by_label` får ligga kvar som läsbar text). Läggs till som del av etappen. |
+| P3b: återställning av före-raderna | Uppgifternas id bevaras och antalet är detsamma, så en ångerpost med de berörda uppgifterna går att återställa exakt. Aliasen som sammanslagningen lade till måste tas bort vid ångra. | Stöder ångra-förslaget (avsnitt 6). Ångerposten måste också innehålla före-raderna för alias, profil, bilder, dolt-flagga, kind, händelsedeltagare och privata anteckningar, och `claimed_by_ref`. |
+| P4: radering av `captain-kael` | Kortets uppgifter, profil, bilder och alias tas bort (avsiktligt, på författarens uppmaning). Händelsens deltagare rensas. **`claimed_by_ref` på andras uppgifter blir hängande** (pekar på ett borttaget kort). | Samma brist som P3: radering ska hantera `claimed_by_ref` (rensa eller visa som "okänt kort"). **Rättelse till avsnitt 6:** `deleteEntity` raderar uppgifterna, så "inget raderas" gäller sammanslagning, inte radering. Radering följer redan en uttrycklig bekräftelse. |
+| P5: serieimport av föregående boks `Åsa` mot en annan person `Asa` i nya boken | Importens utkast läggs på `asa`, alltså på **den andra personens kort**: en konflikt och ett förslag ("blue") dyker upp på fel person. | Importen ska inte lägga uppgifter under föregående boks nyckel utan att först fråga registret. |
+| P6: samma person, nya boken har kortet under `asa-2` (väg A) | Importen skapar ett **andra kort** `asa|Asa` bredvid `asa-2|Asa`: två kort för samma person. | **Viktigast.** Utan en uppslagning via registret ger väg A dubbletter vid serieimport. Importen måste matcha på namn, alias och äldre nycklar mot registret (`label`, alias, `legacy_refs`) och visa "Åsa finns redan som kort i den här boken. Samma person?" innan något läggs in. Detta svarar på det öppna serieförslaget (avsnitt 7). |
+
+**Sammanfattning av vad proven ändrade i planen**
+1. Registret får inte bara skapas vid skapande utan måste **slås upp av extraktionen, Bible-panelen och serieimporten** (P1, P2, P5, P6). Det är den största delen av bygget.
+2. `applyMerge` och `deleteEntity` måste även hantera `claimed_by_ref` (P3, P4). En rättelse som behövs oavsett kort-ID.
+3. Ångra sammanslagning går att bygga som beskrivet (P3b), men ångerposten blir större än först tänkt.
+4. Kollisionsregeln räcker inte ensam: för P2 och P6 måste författaren få frågan "samma kort eller ny person?" i stället för att systemet väljer.
+
+**Ej provat**
+- Att kollisioner av det här slaget förekommer i riktiga böcker.
+- Hur användargränssnittet ska formuleras och placeras.
+- Serieböcker där **föregående** bok redan har ett suffixnamn (`asa-2`).
+
 ## 10. Beslut
 
 **Beslutade av produktägaren 2026-12-15**
@@ -124,8 +151,7 @@ Efter bygget:
 5. **Samordning med W-004:** överlåtet till mig. Förslag: namnkollisionsgenomgången i W-004 görs **som del av förutsättningsproven** (avsnitt 9) i den här etappen, inte som ett eget arbete före den. Skäl: provets utfall är det som avgör hur migreringen och kollisionsregeln ska se ut, och W-004:s skyddsregler gäller redan här (inget raderas, skadat register stoppar aldrig en bok, `chapter.prose` rörs aldrig).
 
 **Kvar [Öppet]**
-- Serieböcker: hur korten hålls ihop när ett kort får annan nyckel än i föregående bok (avsnitt 7, förutsättningsprov 4).
-- Att etappen som helhet godkänns.
+- Serieböcker: hur korten hålls ihop när ett kort får annan nyckel än i föregående bok. Provet (P6, avsnitt 9b) visar att importen måste matcha mot registret och fråga författaren; utformningen är inte beslutad.
 
 ## 11. Begränsningar
 
