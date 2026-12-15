@@ -9,6 +9,19 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.329] - 2026-12-15
+
+### Fixed
+- Local servers that think before they answer (a tester's Gemma 4 finetune in Strata) could fail every action
+  except Draft. Two causes, both addressed for OpenAI-compatible servers:
+  - Analyze, Polish, Critics and fact extraction waited for one whole reply. A server that was still reading a
+    long prompt sent nothing for ~16 s and the connection was dropped ("error sending request"). These calls now
+    read the reply as a stream and put it together, which keeps the connection alive; a server that answers with
+    one JSON document is still read as before.
+  - A reply that ran out of tokens while the model was still thinking ("finished without sending any reply text")
+    is now retried once with reasoning room added (and the model is remembered, so later requests get it up
+    front). If it still runs out, the message now says so instead of blaming `reasoning_content`.
+
 ## [1.0.328] - 2026-12-09
 
 ### Added

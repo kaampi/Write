@@ -11794,6 +11794,26 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.328 → v1.0.329 (2026-12-15): Tänkande lokala modeller
+(Strata/Gemma 4) klarar fler funktioner.** Testarens logg (Polystrata 0.2.20,
+Erebus-26B-A4B): Analys/Polish/Critic/Facts gav "error sending request" efter
+~16 s medan Strata fortfarande läste en lång prompt (`cancel=True`, 0 tokens);
+Draft/Talk it through/Interview gav "finished without sending any reply text"
+eftersom Strata loggade "reply reached max tokens while still thinking".
+Orsak 1: `chat()` väntade på ett helt svar (`stream: false`), så ingen byte
+skickades under promptläsningen. Orsak 2: Draft (900), Talk it through (500),
+Interview (400) m.fl. hade ingen reasoning-marginal. Åtgärd i
+`OpenAICompatibleLocalProvider`: `chat()` läser nu svaret som SSE-ström och
+sätter ihop det (ett JSON-svar från en server som ignorerar `stream` läses som
+förut); ett svar som tog slut på tokens utan en enda ord (tänkte hela budgeten)
+körs om en gång med `REASONING_HEADROOM_TOKENS` extra, tyst, och modellen
+(adress+namn) kommer ihåg för följande anrop; strömmen får samma omförsök; om
+det ändå misslyckas säger felet att modellen tog slut på tokens medan den
+tänkte, inte att svaret saknade text. Lagrad text berörs inte. Ej verifierat
+mot en riktig Strata (bara simulerad server); testaren ska bekräfta. Samma
+ändring behövs i Write 2.0. `tsc` rent, 1430 tester gröna (sex nya),
+`npm run build` och Playwright körda.
+
 **Ändringslogg v1.0.327 → v1.0.328 (2026-12-09): Oläsliga serier syns och kan
 exporteras rått (W-004).** Mats: "Ja, gör serier likadant" efter att provet
 visat att en serie som inte klarar schemat utelämnades ur listan utan tecken

@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   assertLocalOnlyBaseUrl,
   LocalProviderConfigError,
   OllamaModelProvider,
-  OpenAICompatibleLocalProvider
+  OpenAICompatibleLocalProvider,
+  forgetThinkingModels
 } from "@llm/provider";
+
+afterEach(() => forgetThinkingModels());
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -239,7 +242,7 @@ describe("OpenAICompatibleLocalProvider", () => {
     const reply = await provider.chat({ messages: [{ role: "user", content: "hi" }], maxTokens: 100 });
     expect(reply).toBe("hi from LM Studio");
     expect(capturedUrl).toBe("http://localhost:1234/v1/chat/completions");
-    expect(capturedBody?.stream).toBe(false);
+    expect(capturedBody?.stream).toBe(true);
     expect(capturedBody?.max_tokens).toBe(100);
   });
 
@@ -261,18 +264,84 @@ describe("OpenAICompatibleLocalProvider", () => {
     const provider = new OpenAICompatibleLocalProvider({
       model: "local-model",
       baseUrl: "http://localhost:1234",
-      fetchImpl: async () =>
-        jsonResponse({
+      // The retry with reasoning room added is spent the same way (reasoning always takes ~all of the budget it is given).
+      fetchImpl: async (_url, init) => {
+        const max = (JSON.parse(String(init?.body)) as { max_tokens: number }).max_tokens;
+        return jsonResponse({
           choices: [{ message: { content: "" } }],
-          usage: { completion_tokens: 1800, completion_tokens_details: { reasoning_tokens: 1797 } }
-        })
+          usage: { completion_tokens: max, completion_tokens_details: { reasoning_tokens: max - 3 } }
+        });
+      }
     });
     const error = await provider
       .chat({ messages: [{ role: "user", content: "hi" }], maxTokens: 1800 })
       .catch((e: unknown) => e as Error);
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toMatch(/cut off/i);
-    expect((error as Error).message).toContain("1797");
+    expect((error as Error).message).toContain("3797");
+  });
+
+  const sse = (...chunks: unknown[]) => [...chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`), "data: [DONE]\n\n"];
+  const ask = { messages: [{ role: "user" as const, content: "hi" }], maxTokens: 900 };
+  const thinkingOnly = () => sse({ choices: [{ delta: { reasoning_content: "hmm" } }] }, { choices: [{ delta: {}, finish_reason: "length" }] });
+
+  it("chat() asks for a stream and puts the reply together from the deltas", async () => {
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async () => streamResponse(sse({ choices: [{ delta: { reasoning_content: "thinking…" } }] }, { choices: [{ delta: { content: "foo" } }] }, { choices: [{ delta: { content: "bar" }, finish_reason: "stop" }] }))
+    });
+    expect(await provider.chat(ask)).toBe("foobar");
+  });
+
+  it("chat() still reads a server that ignores stream and answers with one JSON document", async () => {
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: "one piece" }, finish_reason: "stop" }] }), { status: 200 })
+    });
+    expect(await provider.chat(ask)).toBe("one piece");
+  });
+
+  it("chat() retries once with reasoning room when the model spent the whole budget thinking, and remembers it", async () => {
+    const budgets: unknown[] = [];
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async (_url, init) => {
+        const max = (JSON.parse(String(init?.body)) as { max_tokens: number }).max_tokens;
+        budgets.push(max);
+        return streamResponse(max <= 900 ? thinkingOnly() : sse({ choices: [{ delta: { content: "the answer" }, finish_reason: "stop" }] }));
+      }
+    });
+    expect(await provider.chat(ask)).toBe("the answer");
+    expect(budgets).toEqual([900, 2900]);
+    expect(await provider.chat(ask)).toBe("the answer");
+    expect(budgets).toEqual([900, 2900, 2900]); // later requests get the room up front
+  });
+
+  it("chat() gives up with the cut-off message when even the larger budget is spent thinking", async () => {
+    const provider = new OpenAICompatibleLocalProvider({ model: "m", baseUrl: "http://localhost:8080", fetchImpl: async () => streamResponse(thinkingOnly()) });
+    await expect(provider.chat(ask)).rejects.toThrow(/cut off at the 2900-token limit/);
+  });
+
+  it("streamChat() retries once, silently, when the first stream ends at the limit with no answer", async () => {
+    const budgets: number[] = [];
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async (_url, init) => {
+        const max = (JSON.parse(String(init?.body)) as { max_tokens: number }).max_tokens;
+        budgets.push(max);
+        return streamResponse(max <= 900 ? thinkingOnly() : sse({ choices: [{ delta: { content: "Hello" } }] }, { choices: [{ delta: {}, finish_reason: "stop" }] }));
+      }
+    });
+    const chunks = await collect(provider.streamChat(ask));
+    expect(chunks.filter((c) => c.type === "text_delta")).toEqual([{ type: "text_delta", text: "Hello" }]);
+    expect(chunks.some((c) => c.type === "error")).toBe(false);
+    expect(budgets).toEqual([900, 2900]);
+  });
+
+  it("streamChat() says the model ran out of tokens while thinking, not that the reply had no text, when it still fails", async () => {
+    const provider = new OpenAICompatibleLocalProvider({ model: "m", baseUrl: "http://localhost:8080", fetchImpl: async () => streamResponse(thinkingOnly()) });
+    const chunks = await collect(provider.streamChat(ask));
+    expect(chunks).toEqual([{ type: "error", message: expect.stringMatching(/2900-token limit while the model was still thinking/) }]);
   });
 
   it("streamChat() parses OpenAI-style SSE deltas and stops at [DONE]", async () => {

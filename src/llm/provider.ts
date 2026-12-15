@@ -9,6 +9,7 @@ import {
   OllamaRequestError
 } from "./ollama";
 import { localServerFetch } from "./tauriFetch";
+import { REASONING_HEADROOM_TOKENS } from "./tokenBudget";
 
 export interface EmbeddingRequest {
   texts: string[];
@@ -294,6 +295,38 @@ export class OllamaModelProvider implements LocalModelProvider {
   }
 }
 
+/** Models (by server address and name) that have shown they think before they answer; they get reasoning room up front. */
+const knownThinkingModels = new Set<string>();
+
+/** For tests: forget which models were seen thinking. */
+export function forgetThinkingModels(): void {
+  knownThinkingModels.clear();
+}
+
+const CUT_OFF_WHILE_THINKING = "cut-off-while-thinking";
+
+/** A reply stopped at the token limit; `thinking` says the model's own reasoning (or nothing at all) used the budget. */
+class ReplyCutOffError extends Error {
+  constructor(message: string, public readonly thinking: boolean) {
+    super(message);
+    this.name = "ReplyCutOffError";
+  }
+}
+
+function hasText(value: unknown): boolean {
+  return typeof value === "string" && value.length > 0;
+}
+
+/** True when an SSE line carries reasoning text in a field this app does not show (`reasoning_content` / `reasoning`). */
+function peekReasoning(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:") || !trimmed.includes("reasoning")) return false;
+  try {
+    const delta = (JSON.parse(trimmed.slice(5).trim()) as { choices?: Array<{ delta?: { reasoning_content?: unknown; reasoning?: unknown } }> }).choices?.[0]?.delta;
+    return hasText(delta?.reasoning_content) || hasText(delta?.reasoning);
+  } catch { return false; }
+}
+
 interface OpenAiChatChunk {
   choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }>;
 }
@@ -327,50 +360,152 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
     });
   }
 
+  private thinkingKey(): string {
+    return `${this.baseUrl}|${this.model}`;
+  }
+
+  /** A model that has shown it thinks before it answers gets its reasoning room up front on every later request. */
+  private budget(maxTokens: number | undefined): number | undefined {
+    return maxTokens !== undefined && knownThinkingModels.has(this.thinkingKey()) ? maxTokens + REASONING_HEADROOM_TOKENS : maxTokens;
+  }
+
+  /**
+   * Read as a stream and put together here, even though the caller waits for one whole reply: a server that is still
+   * reading a long prompt sends nothing at all for a non-streamed request, and a tester's connection was dropped
+   * ("error sending request") after ~16 s of that silence, while the streamed Draft on the same server ran for a
+   * minute. A server that ignores `stream` and answers with one JSON document is still read the old way.
+   *
+   * A reply that ran out of tokens while the model was still thinking is retried ONCE with the reasoning room added
+   * (and the model is remembered, so later requests get it up front). Nothing is shown to the author in between.
+   */
   async chat(request: CompletionRequest): Promise<string> {
+    try {
+      return await this.chatOnce(request, this.budget(request.maxTokens));
+    } catch (error) {
+      if (!(error instanceof ReplyCutOffError) || !error.thinking || request.maxTokens === undefined) throw error;
+      knownThinkingModels.add(this.thinkingKey());
+      return this.chatOnce(request, request.maxTokens + REASONING_HEADROOM_TOKENS);
+    }
+  }
+
+  private async chatOnce(request: CompletionRequest, maxTokens: number | undefined): Promise<string> {
     const response = await this.fetchImpl(`${this.baseUrl}/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: request.signal ?? null,
-      body: this.chatBody(request.messages, false, request.temperature, request.maxTokens)
+      body: this.chatBody(request.messages, true, request.temperature, maxTokens)
     });
     if (!response.ok) {
       throw new LocalProviderRequestError(this.name, response.status, response.statusText);
     }
-    const payload: unknown = await response.json();
-    const choice = (payload as { choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }> })?.choices?.[0];
-    const content = choice?.message?.content;
-    const reasoningTokens = (
-      payload as { usage?: { completion_tokens_details?: { reasoning_tokens?: unknown } } }
-    )?.usage?.completion_tokens_details?.reasoning_tokens;
-    const reasoningAteTheBudget =
-      typeof reasoningTokens === "number" && typeof request.maxTokens === "number" && reasoningTokens >= request.maxTokens * 0.9;
+    let content = "";
+    let finishReason: unknown;
+    let reasoningTokens: unknown;
+    let sawReasoning = false;
+    const readPayload = (payload: unknown) => {
+      const choice = (payload as { choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown }> })?.choices?.[0];
+      if (typeof choice?.message?.content === "string") content = choice.message.content;
+      if (hasText(choice?.message?.reasoning_content) || hasText(choice?.message?.reasoning)) sawReasoning = true;
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
+      const tokens = (payload as { usage?: { completion_tokens_details?: { reasoning_tokens?: unknown } } })?.usage?.completion_tokens_details?.reasoning_tokens;
+      if (tokens !== undefined) reasoningTokens = tokens;
+    };
+    const readDelta = (line: string) => {
+      const data = line.trim().startsWith("data:") ? line.trim().slice(5).trim() : "";
+      if (!data || data === "[DONE]") return;
+      let parsed: { choices?: Array<{ delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown }>; usage?: { completion_tokens_details?: { reasoning_tokens?: unknown } } };
+      try { parsed = JSON.parse(data); } catch { return; }
+      const choice = parsed.choices?.[0];
+      if (typeof choice?.delta?.content === "string") content += choice.delta.content;
+      if (hasText(choice?.delta?.reasoning_content) || hasText(choice?.delta?.reasoning)) sawReasoning = true;
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
+      if (parsed.usage?.completion_tokens_details?.reasoning_tokens !== undefined) reasoningTokens = parsed.usage.completion_tokens_details.reasoning_tokens;
+    };
+    if (!response.body) {
+      readPayload(await response.json());
+    } else {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let mode: "sse" | "json" | undefined;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          if (!mode) {
+            const first = buffer.trimStart()[0];
+            if (first === undefined) continue;
+            mode = first === "{" || first === "[" ? "json" : "sse";
+          }
+          if (mode === "sse") {
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+            for (const line of lines) readDelta(line);
+          }
+        }
+        buffer += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+      if (mode === "json") readPayload(JSON.parse(buffer));
+      else if (buffer.trim()) readDelta(buffer);
+    }
     // Checked before the empty-reply case below: a reasoning model that burns
     // its budget on hidden "thinking" can finish with no visible content at
     // all, which used to surface as the far less useful "empty reply" — a
     // tester's LM Studio log showed this exact shape (1797 of a 1800-token
     // budget spent on reasoning, finish_reason not even "length").
-    if (choice?.finish_reason === "length" || reasoningAteTheBudget) {
+    const reasoningAteTheBudget =
+      typeof reasoningTokens === "number" && typeof maxTokens === "number" && reasoningTokens >= maxTokens * 0.9;
+    if (finishReason === "length" || reasoningAteTheBudget) {
       const reasoningNote =
         typeof reasoningTokens === "number" && reasoningTokens > 0
           ? ` ${reasoningTokens} of those tokens went to the model's own hidden reasoning before it could start answering — if it has a "thinking"/reasoning toggle, try turning it off, or give it a larger reply budget.`
           : "";
-      throw new Error(
-        `${this.name}'s reply was cut off at the ${request.maxTokens ?? "?"}-token limit (maxTokens) before it finished — the model needed more room than this request allowed, not a model failure.${reasoningNote}`
+      throw new ReplyCutOffError(
+        `${this.name}'s reply was cut off at the ${maxTokens ?? "?"}-token limit (maxTokens) before it finished — the model needed more room than this request allowed, not a model failure.${reasoningNote}`,
+        sawReasoning || (typeof reasoningTokens === "number" && reasoningTokens > 0) || !content.trim()
       );
     }
-    if (typeof content !== "string" || !content.trim()) {
+    if (!content.trim()) {
       throw new Error(`${this.name} returned an empty reply.`);
     }
     return content;
   }
 
+  /**
+   * A stream that ends at the token limit before a single word of the answer (the model spent it all thinking) is
+   * started once more with the reasoning room added; nothing was shown, so nothing is lost. The model is remembered.
+   */
   async *streamChat(request: CompletionRequest): AsyncGenerator<StreamChunk> {
+    const first = this.streamOnce(request, this.budget(request.maxTokens));
+    let cutOff = false;
+    for await (const chunk of first) {
+      if (chunk.type === "error" && chunk.message === CUT_OFF_WHILE_THINKING) {
+        if (request.maxTokens === undefined) { yield { type: "error", message: this.cutOffWhileThinking(undefined) }; return; }
+        cutOff = true;
+        break;
+      }
+      yield chunk;
+    }
+    if (!cutOff) return;
+    knownThinkingModels.add(this.thinkingKey());
+    for await (const chunk of this.streamOnce(request, request.maxTokens! + REASONING_HEADROOM_TOKENS)) {
+      yield chunk.type === "error" && chunk.message === CUT_OFF_WHILE_THINKING ? { type: "error", message: this.cutOffWhileThinking(request.maxTokens! + REASONING_HEADROOM_TOKENS) } : chunk;
+    }
+  }
+
+  private cutOffWhileThinking(limit: number | undefined): string {
+    return `${this.name}'s reply reached the ${limit ?? "?"}-token limit while the model was still thinking, so it never got to answer. Give it a larger reply budget, or turn its thinking down or off if it has such a setting.`;
+  }
+
+  private async *streamOnce(request: CompletionRequest, maxTokens: number | undefined): AsyncGenerator<StreamChunk> {
     const response = await this.fetchImpl(`${this.baseUrl}/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: request.signal ?? null,
-      body: this.chatBody(request.messages, true, request.temperature, request.maxTokens)
+      body: this.chatBody(request.messages, true, request.temperature, maxTokens)
     });
     if (!response.ok) {
       throw new LocalProviderRequestError(this.name, response.status, response.statusText);
@@ -391,11 +526,14 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         for (const line of lines) {
+          if (peekReasoning(line)) knownThinkingModels.add(this.thinkingKey());
           const result = this.parseSseLine(line);
           if (!result) continue;
           if (result.type === "text_delta") receivedText = true;
           if (result.type === "done" && !receivedText) {
-            yield this.emptyStreamError();
+            yield result.finishReason === "length"
+              ? { type: "error", message: CUT_OFF_WHILE_THINKING }
+              : this.emptyStreamError();
             return;
           }
           yield result;
