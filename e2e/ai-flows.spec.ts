@@ -269,3 +269,30 @@ test("selecting a sentence and choosing Extend adds the model's continuation aft
   await page.getByRole("menuitem", { name: "Extend", exact: true }).click();
   await expect(page.locator('[role="textbox"][contenteditable="true"]')).toContainText("The tide had already begun to turn.");
 });
+
+test("a long answer to 'Ask about chapter' stays inside the window and can be scrolled to its end", async ({ page }) => {
+  const lines = Array.from({ length: 80 }, (_, i) => `Observation ${i + 1}: the pacing here could tighten before the turn.`);
+  server = await startFakeModelServer({ reply: () => lines.join("\n") });
+  await page.setViewportSize({ width: 900, height: 520 });
+  await useModelServer(page, server.url);
+  await createBook(page, "Nattnycklar");
+  await writeProse(page, PROSE);
+  await page.getByRole("button", { name: "Ask about chapter…" }).click();
+  await page.getByPlaceholder(/Does this build toward/).fill("Does the pacing work?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  const card = page.locator(".ask-passage-card");
+  await expect(card.getByText("Observation 1:")).toBeVisible();
+
+  const box = await card.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, overflowY: getComputedStyle(el).overflowY, height: el.getBoundingClientRect().height, windowHeight: window.innerHeight }));
+  expect(box.scrolls).toBe(true);
+  expect(box.overflowY).toBe("auto");
+  expect(box.height).toBeLessThanOrEqual(box.windowHeight);
+
+  // The last line is out of view until the card is scrolled, and then it is reachable.
+  const last = card.getByText("Observation 80:");
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  // The question field and the Close button at the top are reachable again too.
+  await card.evaluate((el) => { el.scrollTop = 0; });
+  await expect(card.getByRole("button", { name: "Close" })).toBeInViewport();
+});

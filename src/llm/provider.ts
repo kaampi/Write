@@ -180,7 +180,7 @@ export function withTimeoutGuard(provider: LocalModelProvider, onTick?: (seconds
   async function* guardStream(request: CompletionRequest): AsyncGenerator<StreamChunk> {
     const ctl = makeTimeoutController(request.signal, LOCAL_MODEL_TIMEOUT_MS, onTick);
     try {
-      for await (const chunk of provider.streamChat({ ...request, signal: ctl.signal })) {
+      for await (const chunk of provider.streamChat({ ...request, signal: ctl.signal, onActivity: () => { ctl.poke(); request.onActivity?.(); } })) {
         ctl.poke();
         yield chunk;
       }
@@ -195,7 +195,18 @@ export function withTimeoutGuard(provider: LocalModelProvider, onTick?: (seconds
   return {
     name: provider.name,
     supportsEmbeddings: () => provider.supportsEmbeddings(),
-    chat: (request) => guardOnce((signal) => provider.chat({ ...request, signal }), request.signal, LOCAL_MODEL_TIMEOUT_MS),
+    chat: async (request) => {
+      // Idle timeout, like the stream's: a model that keeps sending (reasoning included) is working, not hung.
+      const ctl = makeTimeoutController(request.signal, LOCAL_MODEL_TIMEOUT_MS, onTick);
+      try {
+        return await provider.chat({ ...request, signal: ctl.signal, onActivity: () => { ctl.poke(); request.onActivity?.(); } });
+      } catch (err) {
+        if (ctl.timedOut() && isAbortError(err)) throw new LocalModelTimeoutError(provider.name, LOCAL_MODEL_TIMEOUT_MS);
+        throw err;
+      } finally {
+        ctl.cleanup();
+      }
+    },
     streamChat: (request) => guardStream(request),
     embed: (request) => guardOnce((signal) => provider.embed({ ...request, signal }), request.signal, LOCAL_MODEL_TIMEOUT_MS),
     listModels: (signal) => guardOnce((s) => provider.listModels(s), signal, LOCAL_SERVER_PROBE_TIMEOUT_MS),
@@ -297,6 +308,22 @@ export class OllamaModelProvider implements LocalModelProvider {
 
 /** Models (by server address and name) that have shown they think before they answer; they get reasoning room up front. */
 const knownThinkingModels = new Set<string>();
+
+/**
+ * One read from a response body. Anything that arrives counts as activity (a thinking model sends reasoning long before
+ * its first word), and a read that fails because the connection was cut is named as that, not as a decoding problem.
+ */
+async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>, name: string, onActivity?: () => void): Promise<ReadableStreamReadResult<Uint8Array>> {
+  try {
+    const result = await reader.read();
+    if (!result.done) onActivity?.();
+    return result;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`${name} cut the connection while it was still replying (${detail}). The reply is incomplete; nothing was changed. If this keeps happening, look at what the server itself logged for the request.`);
+  }
+}
 
 /** For tests: forget which models were seen thinking. */
 export function forgetThinkingModels(): void {
@@ -402,11 +429,17 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
     let finishReason: unknown;
     let reasoningTokens: unknown;
     let sawReasoning = false;
+    let reasoningChars = 0;
+    let completionTokens: unknown;
     const readPayload = (payload: unknown) => {
       const choice = (payload as { choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown }> })?.choices?.[0];
       if (typeof choice?.message?.content === "string") content = choice.message.content;
-      if (hasText(choice?.message?.reasoning_content) || hasText(choice?.message?.reasoning)) sawReasoning = true;
+      for (const text of [choice?.message?.reasoning_content, choice?.message?.reasoning]) {
+        if (hasText(text)) { sawReasoning = true; reasoningChars += (text as string).length; }
+      }
       if (choice?.finish_reason) finishReason = choice.finish_reason;
+      const total = (payload as { usage?: { completion_tokens?: unknown } })?.usage?.completion_tokens;
+      if (total !== undefined) completionTokens = total;
       const tokens = (payload as { usage?: { completion_tokens_details?: { reasoning_tokens?: unknown } } })?.usage?.completion_tokens_details?.reasoning_tokens;
       if (tokens !== undefined) reasoningTokens = tokens;
     };
@@ -417,8 +450,12 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
       try { parsed = JSON.parse(data); } catch { return; }
       const choice = parsed.choices?.[0];
       if (typeof choice?.delta?.content === "string") content += choice.delta.content;
-      if (hasText(choice?.delta?.reasoning_content) || hasText(choice?.delta?.reasoning)) sawReasoning = true;
+      for (const text of [choice?.delta?.reasoning_content, choice?.delta?.reasoning]) {
+        if (hasText(text)) { sawReasoning = true; reasoningChars += (text as string).length; }
+      }
       if (choice?.finish_reason) finishReason = choice.finish_reason;
+      const total = (parsed.usage as { completion_tokens?: unknown } | undefined)?.completion_tokens;
+      if (total !== undefined) completionTokens = total;
       if (parsed.usage?.completion_tokens_details?.reasoning_tokens !== undefined) reasoningTokens = parsed.usage.completion_tokens_details.reasoning_tokens;
     };
     if (!response.body) {
@@ -430,7 +467,7 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
       let mode: "sse" | "json" | undefined;
       try {
         while (true) {
-          const { done, value } = await reader.read();
+          const { done, value } = await readChunk(reader, this.name, request.onActivity);
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           if (!mode) {
@@ -469,7 +506,15 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
       );
     }
     if (!content.trim()) {
-      throw new Error(`${this.name} returned an empty reply.`);
+      const seen = [
+        typeof finishReason === "string" ? `the server stopped with “${finishReason}”` : "the server did not say why it stopped",
+        typeof completionTokens === "number" ? `${completionTokens} tokens were generated` : undefined,
+        `${reasoningChars} characters of reasoning arrived, 0 characters of reply`
+      ].filter(Boolean).join("; ");
+      const hint = reasoningChars > 0
+        ? " The model wrote only in its hidden reasoning. If the server has a setting for how it separates thinking from the answer, check it; otherwise try a larger reply budget or turn thinking down."
+        : "";
+      throw new Error(`${this.name} returned an empty reply (${seen}).${hint}`);
     }
     return content;
   }
@@ -520,7 +565,7 @@ export class OpenAICompatibleLocalProvider implements LocalModelProvider {
     let receivedText = false;
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        const { done, value } = await readChunk(reader, this.name, request.onActivity);
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");

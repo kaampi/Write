@@ -3592,6 +3592,20 @@ button:disabled {
   width: min(51rem, 100%);
 }
 
+/*
+ * "Ask about this chapter" and "Ask about this passage": a long answer made the card taller than the window, and
+ * .edit-overlay centres it without any scrolling, so the top and bottom of the answer were cut off and unreachable
+ * (reported 2026-10-20, still there 2026-12). The card now never exceeds the window and scrolls inside itself; the
+ * width follows the answer's 48rem reading measure, like Ask Manuscript.
+ */
+.edit-card.ask-passage-card {
+  width: min(51rem, 100%);
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  align-content: start;
+}
+
 .dialog-head {
   flex: 0 0 auto;
   display: flex;

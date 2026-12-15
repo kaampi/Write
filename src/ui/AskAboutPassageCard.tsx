@@ -31,7 +31,7 @@ export function AskAboutPassageCard({
       }}
     >
       <form
-        className="edit-card"
+        className="edit-card ask-passage-card"
         action="#"
         aria-labelledby="ask-passage-card-title"
         onSubmit={(event) => {

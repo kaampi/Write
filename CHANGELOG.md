@@ -9,6 +9,22 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.330] - 2026-12-15
+
+### Fixed
+- A long generation from a thinking local model (a tester's Polish, 9 187 tokens in 97 s) was cut off by a fixed
+  120-second limit counted from the start. Replies read as a stream now count only silence: anything the server
+  sends, its hidden reasoning included, keeps the request alive. The same applies to a stream that is still thinking
+  before its first word.
+- An empty reply from a local server now says what the server did (why it stopped, how many tokens it generated, how
+  many characters of reasoning arrived), instead of only "returned an empty reply". A reply that is only hidden
+  reasoning says so.
+- A connection that is cut while a reply is streaming (a tester's "error decoding response body") is now named as that
+  and says that nothing was changed, keeping the server's own wording.
+- "Ask about this chapter" / "Ask about this passage": a long answer made the window taller than the screen, so the top
+  and bottom were cut off and could not be scrolled to (reported 2026-10-20). The window now stays within the screen
+  and scrolls inside itself.
+
 ## [1.0.329] - 2026-12-15
 
 ### Fixed

@@ -344,6 +344,41 @@ describe("OpenAICompatibleLocalProvider", () => {
     expect(chunks).toEqual([{ type: "error", message: expect.stringMatching(/2900-token limit while the model was still thinking/) }]);
   });
 
+  it("chat() reports what the server did when the reply is empty: why it stopped, tokens, reasoning received", async () => {
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async () => streamResponse(sse({ choices: [{ delta: { reasoning_content: "thinking it over" } }] }, { choices: [{ delta: {}, finish_reason: "stop" }], usage: { completion_tokens: 1007 } }))
+    });
+    const error = await provider.chat(ask).catch((e: unknown) => e as Error);
+    expect((error as Error).message).toMatch(/returned an empty reply/);
+    expect((error as Error).message).toContain("“stop”");
+    expect((error as Error).message).toContain("1007 tokens");
+    expect((error as Error).message).toContain("16 characters of reasoning arrived, 0 characters of reply");
+    expect((error as Error).message).toMatch(/only in its hidden reasoning/);
+  });
+
+  it("chat() calls onActivity for everything the server sends, reasoning included", async () => {
+    let seen = 0;
+    const provider = new OpenAICompatibleLocalProvider({
+      model: "m", baseUrl: "http://localhost:8080",
+      fetchImpl: async () => streamResponse(sse({ choices: [{ delta: { reasoning_content: "a" } }] }, { choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }))
+    });
+    await provider.chat({ ...ask, onActivity: () => { seen += 1; } });
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("a connection cut while the reply streams is named as that, with the server's own wording kept", async () => {
+    const cutStream = () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "par" } }] })}\n\n`)); },
+      pull(controller) { controller.error(new Error("error decoding response body")); }
+    }), { status: 200 });
+    const provider = new OpenAICompatibleLocalProvider({ model: "m", baseUrl: "http://localhost:8080", fetchImpl: async () => cutStream() });
+    const error = await collect(provider.streamChat(ask)).catch((e: unknown) => e as Error);
+    expect((error as Error).message).toMatch(/cut the connection while it was still replying \(error decoding response body\)/);
+    const chatError = await provider.chat(ask).catch((e: unknown) => e as Error);
+    expect((chatError as Error).message).toMatch(/cut the connection/);
+  });
+
   it("streamChat() parses OpenAI-style SSE deltas and stops at [DONE]", async () => {
     const provider = new OpenAICompatibleLocalProvider({
       model: "m",

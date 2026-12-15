@@ -46,6 +46,46 @@ describe("withTimeoutGuard", () => {
     await assertion;
   });
 
+  it("chat() is not cut off while the server keeps sending (a long generation); only silence counts", async () => {
+    let finish: ((text: string) => void) | undefined;
+    let activity: (() => void) | undefined;
+    const guarded = withTimeoutGuard(
+      stubProvider({
+        chat: (request) => new Promise((resolve, reject) => {
+          activity = request.onActivity;
+          finish = resolve;
+          request.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        })
+      })
+    );
+    const result = guarded.chat({ messages: [{ role: "user", content: "hi" }] });
+    // 3 x 100 s of generation, each separated by a sign of life: far past the 120 s idle limit in total.
+    for (let i = 0; i < 3; i++) {
+      await vi.advanceTimersByTimeAsync(100_000);
+      activity?.();
+    }
+    finish?.("the whole chapter");
+    await expect(result).resolves.toBe("the whole chapter");
+  });
+
+  it("chat() still times out after a full idle period with nothing received", async () => {
+    let activity: (() => void) | undefined;
+    const guarded = withTimeoutGuard(
+      stubProvider({
+        chat: (request) => new Promise((_, reject) => {
+          activity = request.onActivity;
+          request.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        })
+      })
+    );
+    const result = guarded.chat({ messages: [{ role: "user", content: "hi" }] });
+    const assertion = expect(result).rejects.toBeInstanceOf(LocalModelTimeoutError);
+    await vi.advanceTimersByTimeAsync(100_000);
+    activity?.();
+    await vi.advanceTimersByTimeAsync(LOCAL_MODEL_TIMEOUT_MS);
+    await assertion;
+  });
+
   it("times out listModels() after the much shorter probe timeout, not the long one", async () => {
     const guarded = withTimeoutGuard(
       stubProvider({

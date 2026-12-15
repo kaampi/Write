@@ -15,6 +15,8 @@ export interface CompletionRequest {
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
+  /** Called whenever the server sends anything (reasoning included), so a caller can tell silence from a slow, working generation. */
+  onActivity?: () => void;
 }
 
 export type StreamChunk =

@@ -11794,6 +11794,26 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.329 → v1.0.330 (2026-12-15): Tidsgräns bara för tystnad,
+tydligare tomma svar, avbruten anslutning, rullbart Ask-fönster.** Testarens
+andra svar (Strata + Gemma 4 finetune): (1) Critics gav "returned an empty reply"
+fast Strata loggade 1007 tokens och `stop`; (2) Polish avbröts efter 97 s
+(`disconnect, cancel=True`), vilket stämmer med Writes fasta 120 s från start
+(~23 s promptläsning + 97 s generering); samma för Extract Facts på långa
+kapitel; (3) "Ask about this chapter" kunde inte rullas (rapporterat 20–21
+oktober); (4) Talk it through: "error decoding response body". Åtgärd:
+`withTimeoutGuard.chat()` är nu en tystnadsgräns (som strömmen): `CompletionRequest`
+fick `onActivity`, som strömläsningen anropar för allt servern skickar (även
+tänkande), och även strömmade anrop får det under tänkefasen innan första ordet;
+tomt svar rapporterar stoppskäl, tokenantal och antal tecken tänkande (Critics-
+felet kunde inte förklaras utan serverns rådata, så den texten är diagnostik, inte
+en fix); en avbruten anslutning mitt i ett svar får ett eget felmeddelande som
+behåller serverns formulering; Ask-fönstret (`ask-passage-card`) begränsas till
+skärmhöjden och rullar inom sig, med e2e-prov (mutationskontrollerat). Ej
+verifierat mot en riktig Strata. Critics-felet och "decoding response body" är
+inte rättade, bara bättre rapporterade. `tsc` rent, vitest grönt, bygge och
+Playwright körda.
+
 **Ändringslogg v1.0.328 → v1.0.329 (2026-12-15): Tänkande lokala modeller
 (Strata/Gemma 4) klarar fler funktioner.** Testarens logg (Polystrata 0.2.20,
 Erebus-26B-A4B): Analys/Polish/Critic/Facts gav "error sending request" efter
