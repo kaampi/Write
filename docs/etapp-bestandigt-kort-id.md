@@ -1,0 +1,126 @@
+# Etappbeskrivning (utkast): beständigt kort-ID
+
+**Status: UTKAST, ej godkänd.** Skriven 2026-12-15 på produktägarens begäran. Enligt [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md) byggs ingen ny etapp utan godkänd beskrivning. Etappen hör till Write 2.0 (`kaampi/write2`), inte den utgivna Write 1.x.
+
+Märkning: **[Beslutat]** av produktägaren, **[Observerat i kod]** läst i Write 1.0.329 (`write2` har samma lagringskod, men jag har inte kört något av det här mot `write2`), **[Verifierat med prov]** prov körda, **[Föreslaget]** ej beslutat, **[Ej provat]**.
+
+Underlag: [etapp-fordjupningssidor-och-lasta-fakta.md](etapp-fordjupningssidor-och-lasta-fakta.md) avsnitt 5 (där det beständiga kort-ID:t beslutades som egen föregående etapp), [write-2-0-scope.md](write-2-0-scope.md) punkt 5 och [etapp-koppla-karaktar-fran-codex.md](etapp-koppla-karaktar-fran-codex.md).
+
+## 1. Mål
+
+- Ett kort (en person, en plats, en händelse, en sak) har en **identitet som aldrig ändras och inte hänger på namnet**.
+- Två olika personer med samma eller liknande namn kan inte längre blandas ihop av misstag.
+- Senare etapper (fördjupningssidor, länkar, källankare, Codex-koppling) kan peka på ett kort utan att peka på ett namn.
+- **Inget som finns idag ändras eller förloras.** Böcker, säkerhetskopior, serieimport och export till andra appar fungerar som förut.
+
+## 2. Utanför etappen
+
+- Sidor, länkar, ankare och låsta fakta med källa (nästa etapp).
+- Codex-identitet. Kort-ID:t är **lokalt** och är aldrig en Codex-identitet (`codex_links` blir en egen kopplingstabell senare).
+- Att ändra hur serier och andra appar identifierar kort (avsnitt 7), utöver att inte bryta dem.
+- Att ändra någon lagrad prosa (`chapter.prose`). Etappen rör aldrig manustext.
+
+## 3. Nuläget
+
+**[Observerat i kod]**
+
+- Det finns **ingen kortpost**. Ett kort är de uppgifter (`facts`) som delar samma `entity_ref`, plus sidotabeller som pekar på samma nyckel: `profiles`, `event_profiles`, `media`, `entity_private_notes`, `entity_kinds`, `entity_tracking` (alias och uteslutningar) och `hidden_entities`. Dessutom `claimed_by_ref` på uppgifter (vem som påstår något).
+- `entity_ref` är `slugify(namn)` vid skapandet (`ids.ts`, `entityRefFromLabel`): gemener, diakritiska tecken borttagna, allt som inte är a–z eller 0–9 blir bindestreck, tomt namn blir `unnamed`. Omdöpning (`renameEntity`) ändrar `entity_label` men inte nyckeln.
+- Nyckeln härleds på nytt ur namnet på flera ställen: faktaextraktionen (`extractFacts.ts`), nytt kort från Bible-panelen, serieflödet (`SeriesStore.tsx`) och aliasregistreringen.
+- Cirka 290 förekomster av `entity_ref` i `src`. Mest i `BiblePanel.tsx`, `mergeEntities.ts`, `eventProfile.ts`, `bibleGroups.ts`, `deleteEntity.ts`, `characterProfile.ts`, `entityTracking.ts` och `SeriesStore.tsx`.
+- Nyckeln används också utåt: `manuscriptAppExport.ts` exporterar `entity_ref` till andra appar, `sandboxExport.ts` bygger kort-ID som `sb-<bokId>-<entity_ref>`, och serieimporten (`seriesImport.ts`) lägger in föregående boks uppgifter under **samma `entity_ref`**. Att två böcker i en serie får samma nyckel för "Emma Vale" är alltså **avsiktligt och används**.
+
+**Följder av det** (skrivet i fördjupningsdokumentet, här med kodgrund):
+
+1. Två kort med samma namn är samma kort. `Åsa` och `Asa` ger båda `asa`.
+2. Ett nytt kort med ett gammalt namn kan, efter en omdöpning, hamna på det gamla kortets nyckel.
+3. Nyckeln är ingen stabil identitet mellan böcker eller mot något annat än den bokens eget namnval.
+
+**[Ej provat]** Hur ofta detta händer i riktiga böcker. Jag har ingen mätning av kollisioner i verkliga manus.
+
+## 4. Förslag
+
+**[Föreslaget]**, två vägar. Jag rekommenderar väg A.
+
+### Väg A (rekommenderad): kortregister, `entity_ref` behålls oförändrad
+
+- Ny valfri lista i boken: `cards: [{ card_id, entity_ref, label, legacy_refs[] }]`.
+  - `card_id`: UUID, skapas en gång, ändras aldrig, återanvänds aldrig.
+  - `entity_ref`: bokens nuvarande nyckel för kortet. **Behåller sitt värde**, och alla befintliga tabeller fortsätter peka på den.
+  - `legacy_refs`: nycklar som kortet tidigare haft eller tagit över (efter sammanslagning, avsnitt 6).
+- Nytt material (sidor, länkar, ankare, `codex_links`) pekar på **`card_id`**, aldrig på `entity_ref`.
+- Skapande av kort: registret ger **unik** `entity_ref`. Om `slugify(namn)` redan tillhör ett *annat* kort får det nya kortet en unik nyckel (`asa-2`), och författaren får veta att det finns ett kort med liknande namn.
+- Faktaextraktion och Bible-panelen **slår upp kortet via registret** (namn, alias, äldre nycklar) i stället för att härleda nyckeln ur namnet. Ett nytt kort med ett gammalt namn efter omdöpning blir inte längre det gamla kortet utan att författaren väljer det.
+- **Fördel:** inget befintligt data skrivs om, och export, serieimport och sandbox-ID:n fungerar oförändrat. **Nackdel:** två identiteter lever sida vid sida (`entity_ref` för det som finns, `card_id` för det nya). Det måste stå tydligt i koden vem som får använda vilken.
+
+### Väg B: byt nyckeln överallt
+
+- Alla tabeller (cirka tio) och alla uppgifter skrivs om så att `entity_ref` blir `card_id`.
+- **Fördel:** en enda identitet. **Nackdel:** en stor migrering av varje bok, serieimport och export mot andra appar måste skrivas om, och en felaktig migrering kan skada riktiga böcker. Jag rekommenderar inte detta i första steget.
+
+## 5. Migrering av befintliga böcker
+
+**[Föreslaget]** (väg A)
+
+- Vid öppning av en bok utan `cards` skapas ett register ur befintliga `entity_ref`-värden. Det är en ren tilläggning: inga uppgifter och inga sidotabeller ändras.
+- **Redan sammanförda personer.** Om uppgifter under samma `entity_ref` bär olika `entity_label` (det går att upptäcka eftersom varje uppgift bär sin etikett) kan det vara två personer. Migreringen **gissar inte**: kortet markeras "Kan vara två kort", och författaren väljer vilka uppgifter som hör till vilket kort, eller behåller dem ihop. Tills dess förblir allt som det var. **[Ej provat]** att sådana fall faktiskt förekommer.
+- Etiketter som skiljer sig bara i skiftläge eller diakritiska tecken (`Åsa`/`Asa`) räknas som samma kort tills författaren säger annat.
+- Misslyckas migreringen för en bok ändras ingenting, boken öppnas som förut och en synlig notis säger det. Ett skadat register får aldrig radera eller dölja en bok (samma princip som oläsliga manus i W-004).
+
+## 6. Omdöpning, sammanslagning och radering
+
+**[Föreslaget]**
+
+- **Omdöpning** ändrar `label`, inte `card_id` eller `entity_ref`. Det gamla namnet läggs som alias så att extraktionen känner igen det.
+- **Sammanslagning** (`mergeEntities`) behåller det överlevande kortets `card_id`. Det borttagna kortets `card_id` sparas på det överlevande som en **omdirigering**, så att länkar och sidor som pekade på det följer med (fördjupningsdokumentet: sidor och ankare flyttas till det överlevande kortet). Dess `entity_ref` läggs i `legacy_refs`.
+- **Radering** (`deleteEntity`) tar bort kortposten men aldrig ett länkat material: en sida får bli en sida utan kort (samma regel som i fördjupningsdokumentet).
+- Ett kort-ID som en gång funnits återanvänds aldrig.
+
+## 7. Serier och andra appar
+
+**[Observerat i kod]** och **[Föreslaget]**
+
+- `entity_ref` i export (`manuscriptAppExport.ts`) och i serieimport är **kontrakt mot andra appar och mellan böcker**. De fortsätter använda `entity_ref` oförändrat. Det är skälet till väg A.
+- `card_id` exporteras inte i den här etappen. Om en annan app senare behöver en stabil identitet är det ett eget beslut med den appen.
+- **[Ej provat]** Hur serieböckers kort ska hållas ihop när ett kort får en annan nyckel än det har i föregående bok (till exempel `asa-2`). Serieimporten lägger in under föregående boks nyckel, så ett kort i serien kan fortsatt matcha på nyckeln. Detta behöver ett prov innan bygget.
+
+## 8. Lagring och kompatibilitet
+
+- `cards` är ett nytt valfritt fält på bokraden. Gamla böcker utan fältet öppnas oförändrade.
+- **[Verifierat med prov]** (se [kompatibilitetsprov/README.md](kompatibilitetsprov/README.md)): en äldre Write som öppnar och sparar en bok tar bort okända fält tyst. En Write 1.x som öppnade en bok från Write 2.0 skulle alltså tappa `cards` och, efter en ny extraktion, kunna dela samma nyckel för två personer.
+- Skyddet är det som redan beslutats: **Write 2.0 har egen appidentitet och egen databas** (`kaampi-write`, Dev: `kaampi-write-dev`), så 1.x öppnar aldrig en 2.0-bok. Böcker flyttas uttryckligen via backup/import.
+- **Backupformat.** Säkerhetskopior med `cards` ska inte kunna läsas tyst som äldre format av en äldre app. Den höjning av backupformatet som fördjupningsetappen planerar (format 3) måste därför införas **i den här etappen** om registret ska med i backupen. **[Öppet]** om denna etapp tar format 3 och sidorna format 4, eller om båda delar format 3 och byggs tillsammans.
+- Importen av en äldre backup (format 1–2, utan `cards`) bygger registret enligt avsnitt 5.
+- Databasversionen (IndexedDB) behöver inte höjas av den här etappen, eftersom `cards` bor i bokraden. Fördjupningsetappen höjer den.
+
+## 9. Förstaprov (acceptans) före bygget och efter
+
+**[Föreslaget]**
+
+Före (förutsättningsprov med dokumenterat utfall, som fördjupningsdokumentet kräver):
+1. Två kort med samma namn (`Åsa`, `Asa`).
+2. Ett omdöpt kort och sedan ett nytt kort med det gamla namnet.
+3. Sammanslagning av två kort och vad som händer med profil, bilder, alias, dolda kort och `claimed_by_ref`.
+4. Serieimport där namnet redan finns, och där nyckeln skiljer sig.
+
+Efter bygget:
+- En gammal bok (till exempel de som finns i `tests/fixtures/backups/`) öppnas, migreras och exporteras med **identiska** uppgifter, profiler, bilder och export till andra appar. Jämförelse fält för fält.
+- Rundtur backup → återställning bevarar `card_id`.
+- Två personer med liknande namn förblir två kort i extraktion, sammanslagning och serieflöde.
+- Ett skadat register stoppar inte boken, och `chapter.prose` är byte för byte oförändrad.
+- Offline-omstart.
+
+## 10. Beslut som saknas
+
+1. **Väg A eller B** (avsnitt 4). Jag rekommenderar A.
+2. **Backupformat:** tar den här etappen format 3, eller byggs den ihop med sidor (avsnitt 8)?
+3. **Namnkollisionsregel:** får ett nytt kort med samma namn som ett annat automatiskt en unik nyckel (`asa-2`), eller ska författaren alltid fråga? (Jag föreslår: unik nyckel automatiskt, med ett tydligt meddelande.)
+4. **Redan sammanförda personer:** räcker "Kan vara två kort" med författarens val, eller ska även sammanslagningen kunna ångras?
+5. **Samordning med W-004:s genomgång av namnkollisioner** (fördjupningsdokumentet, avsnitt 5): ska den göras före eller i den här etappen?
+
+## 11. Begränsningar
+
+- Skriven ur koden i Write 1.0.329 och dokumenten. Jag har **inte** läst `write2` fil för fil och inte kört något av förslaget.
+- Antalet berörda tabeller och ställen (cirka tio tabeller, cirka 290 förekomster) är räknat med sökning, inte granskat ett och ett. Det kan finnas fler ställen som härleder nyckeln ur namnet.
+- Ingen mätning av hur ofta kollisioner eller redan sammanförda personer förekommer i riktiga böcker.
+- Etappen är inte godkänd. Ingen kod är påbörjad.
