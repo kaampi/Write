@@ -11794,6 +11794,23 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.330 → v1.0.331 (2026-12-16): Ärvda serieuppgifter syns i
+bokens Story Bible.** Testaren: en ny bok i serien ("Series workspace → Books →
++ New book in this series") visade 0 låsta uppgifter och en tom Story Bible,
+trots att seriens kanon fanns. Orsaken (läst i koden, bekräftad av testarens
+beskrivning): `withInheritedFacts` lägger bara in serieuppgifterna i prompter
+(Draft, Recast, Polish m.fl.); `BiblePanel` visade bara `book.facts`. Åtgärd:
+`inheritedFactsFor` (samma regel som `mergeInheritedFacts`: bokens egna låsta
+värde för samma kort+predikat vinner) används av panelen; ärvda uppgifter visas
+skrivskyddade med märket "Från serien", räknaren blir "{egna} låsta · {serie}
+från serien", kort som bara finns i serien kan inte slås ihop, raderas eller
+döpas om från boken och har en förklarande rad. Inget skrivs till bokens
+egna uppgifter. Provat: enhetsprov för regeln, e2e (serie från bok → ny bok →
+kortet syns, märkt, utan knappar; mutationskontrollerat). Ej gjort: att redigera
+seriens kanon (testaren säger att den bara går att lägga till i eller ta bort
+ur; ej kontrollerat), vyn "som av kapitel" visar fortfarande bara bokens egna.
+`tsc` rent, vitest/bygge/Playwright körda.
+
 **Ändringslogg v1.0.329 → v1.0.330 (2026-12-15): Tidsgräns bara för tystnad,
 tydligare tomma svar, avbruten anslutning, rullbart Ask-fönster.** Testarens
 andra svar (Strata + Gemma 4 finetune): (1) Critics gav "returned an empty reply"

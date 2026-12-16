@@ -9,6 +9,16 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.331] - 2026-12-16
+
+### Fixed
+- A new book in a series looked as if it had inherited nothing: its Story Bible was empty and said "0 locked", although
+  the series canon was used behind the scenes whenever Draft, Recast, Polish and the other writing tools built their
+  prompts. The book's Story Bible now also lists the series' locked facts, marked "From the series" and read-only (a
+  card that exists only in the series canon can't be renamed, hidden claim by claim, merged or deleted from the book).
+  The count reads "{own} locked · {series} from the series". A value the book has its own locked fact for still wins,
+  exactly as it already did in prompts. Nothing is written into the book's own facts.
+
 ## [1.0.330] - 2026-12-15
 
 ### Fixed

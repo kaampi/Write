@@ -13,7 +13,7 @@ import {
   type BibleEntityGroup,
   type BibleKind
 } from "@core/bibleGroups";
-import { activeFacts, seriesCanonConflict, type FactDraft, type FactOrigin, type NarrativeFact } from "@core/NarrativeFact";
+import { activeFacts, inheritedFactsFor, seriesCanonConflict, type FactDraft, type FactOrigin, type NarrativeFact } from "@core/NarrativeFact";
 import { applyAuthorAddition, applyAuthorDraft, rejectFact } from "@core/ConsistencyGate";
 import { chainsWithHistory, factHistoryForEntity, factsAsOfSequence, type FactHistoryChain } from "@core/bibleHistory";
 import { mentionsForEntity, type MentionHit } from "@core/bibleMentions";
@@ -151,6 +151,7 @@ export function BiblePanel({
   }, [openEntitySignal]);
 
   function toggleMergeSelect(ref: string) {
+    if (seriesOnlyRefs.has(ref)) return;
     setMergeSelection((current) => {
       const next = new Set(current);
       if (next.has(ref)) next.delete(ref);
@@ -255,7 +256,18 @@ export function BiblePanel({
     setMergeFactChoice(null);
   }
 
-  const sections = useMemo(() => (book ? groupBibleEntities(book.facts, book.entity_kinds) : []), [book]);
+  /** The series' locked facts this book inherits (not saved in the book; shown read-only, own facts win). */
+  const inheritedFacts = useMemo(() => (book ? inheritedFactsFor(book.facts, seriesFacts) : []), [book, seriesFacts]);
+  const inheritedIds = useMemo(() => new Set(inheritedFacts.map((fact) => fact.id)), [inheritedFacts]);
+  const sections = useMemo(
+    () => (book ? groupBibleEntities([...book.facts, ...inheritedFacts], book.entity_kinds) : []),
+    [book, inheritedFacts]
+  );
+  /** Cards that exist only in the series canon for this book: nothing of their own to rename, delete or merge here. */
+  const seriesOnlyRefs = useMemo(() => {
+    const own = new Set(book ? book.facts.map((fact) => fact.entity_ref) : []);
+    return new Set(inheritedFacts.map((fact) => fact.entity_ref).filter((ref) => !own.has(ref)));
+  }, [book, inheritedFacts]);
   const liveChapters = useMemo(() => (book ? sortedChapters(book) : []), [book]);
   const asOfChapter = asOfChapterId ? liveChapters.find((item) => item.id === asOfChapterId) : undefined;
   const storyTimeRanks = useMemo(() => (book ? storyTimeRankByChapterId(book) : new Map<string, number>()), [book]);
@@ -414,9 +426,14 @@ export function BiblePanel({
           </button>
         ) : (
           <span className="quiet">
-            {format(m.bible.lockedCount, {
-              count: book.facts.filter((fact) => fact.status === "locked" && fact.superseded_by === undefined).length
-            })}
+            {inheritedFacts.length > 0
+              ? format(m.bible.lockedCountWithSeries, {
+                  own: book.facts.filter((fact) => fact.status === "locked" && fact.superseded_by === undefined).length,
+                  series: inheritedFacts.length
+                })
+              : format(m.bible.lockedCount, {
+                  count: book.facts.filter((fact) => fact.status === "locked" && fact.superseded_by === undefined).length
+                })}
           </span>
         )}
         {asOfChapter ? null : (
@@ -546,6 +563,7 @@ export function BiblePanel({
                 selecting={merging}
                 selectedRefs={mergeSelection}
                 onToggleSelect={toggleMergeSelect}
+                seriesOnlyRefs={seriesOnlyRefs}
               />
             </div>
           ))
@@ -560,6 +578,7 @@ export function BiblePanel({
             selecting={merging}
             selectedRefs={mergeSelection}
             onToggleSelect={toggleMergeSelect}
+            seriesOnlyRefs={seriesOnlyRefs}
           />
         )}
       </section>
@@ -654,6 +673,8 @@ export function BiblePanel({
           mentions={mentionsForEntity(book, openEntity.entity_ref, openEntity.entity_label)}
           chapters={book.chapters}
           seriesFacts={seriesFacts}
+          inheritedIds={inheritedIds}
+          seriesOnly={seriesOnlyRefs.has(openEntity.entity_ref)}
           onJumpToChapter={(chapterId) => {
             setChapterId(chapterId);
             setOverlay(null);
@@ -879,7 +900,8 @@ function RosterList({
   onOpen,
   selecting = false,
   selectedRefs,
-  onToggleSelect
+  onToggleSelect,
+  seriesOnlyRefs
 }: {
   entities: BibleEntityGroup[];
   thumbs: EntityMedia[];
@@ -891,6 +913,8 @@ function RosterList({
   selecting?: boolean;
   selectedRefs?: Set<string>;
   onToggleSelect?: (ref: string) => void;
+  /** Cards that come only from the series canon: marked, and not selectable for a merge. */
+  seriesOnlyRefs?: Set<string>;
 }) {
   const { messages: m } = useLocale();
   return (
@@ -899,6 +923,7 @@ function RosterList({
         const thumb = picturesFor(thumbs, entity.entity_ref)[0]?.thumbDataUrl;
         const hidden = entityIsHidden(hiddenEntities, entity.entity_ref);
         const checked = selecting && (selectedRefs?.has(entity.entity_ref) ?? false);
+        const fromSeries = seriesOnlyRefs?.has(entity.entity_ref) === true;
         return (
           <li key={entity.entity_ref} className="bible-name-row">
             <button
@@ -907,6 +932,7 @@ function RosterList({
                 .filter(Boolean)
                 .join(" ")}
               aria-pressed={selecting ? checked : undefined}
+              disabled={selecting && fromSeries}
               onClick={() => (selecting ? onToggleSelect?.(entity.entity_ref) : onOpen(entity.entity_ref))}
             >
               {selecting ? (
@@ -915,6 +941,7 @@ function RosterList({
               {thumb ? <img className="bible-name-thumb" src={thumb} alt="" /> : null}
               <span>{entity.entity_label}</span>
               {hidden ? <span className="bible-hidden-mark">{m.bible.hidden}</span> : null}
+              {fromSeries ? <span className="bible-series-mark">{m.bible.fromSeries}</span> : null}
             </button>
             {!selecting && onOpenNote && privateNoteHasContent(privateNoteFor(notes, entity.entity_ref)) ? (
               <button type="button" className="text-button bible-note-indicator"
@@ -1298,6 +1325,8 @@ function EntityOverlay({
   mentions,
   chapters,
   seriesFacts,
+  inheritedIds,
+  seriesOnly,
   onJumpToChapter,
   onAdd,
   onSave,
@@ -1335,6 +1364,10 @@ function EntityOverlay({
   chapters: Chapter[];
   /** This book's series' own locked facts, if it belongs to one — empty for a standalone book. For warning when a new value would diverge from series canon, same data `withInheritedFacts` merges for prompts. */
   seriesFacts: NarrativeFact[];
+  /** Ids of the facts this card shows that come from the series canon (read-only here). */
+  inheritedIds: Set<string>;
+  /** The whole card comes from the series: nothing of its own to delete, and its name is changed in the series. */
+  seriesOnly: boolean;
   onJumpToChapter: (chapterId: string) => void;
   onAdd: (predicate: CorePredicate, value: string, mode?: "replace" | "add") => void;
   onSave: (factId: string, value: string) => void;
@@ -1438,14 +1471,17 @@ function EntityOverlay({
           >
             {hidden ? m.bible.showToDraft : m.bible.hideFromDraft}
           </button>
-          <button type="button" className="text-button danger" onClick={onDelete}>
-            {m.bible.deleteEntity}
-          </button>
+          {seriesOnly ? null : (
+            <button type="button" className="text-button danger" onClick={onDelete}>
+              {m.bible.deleteEntity}
+            </button>
+          )}
         </>
       }
     >
       {notesOpen ? <PrivateNotesEditor entityLabel={entity.entity_label} html={privateNote} onChange={onPrivateNote} onClose={closeNotes} /> : null}
       {hidden ? <p className="quiet bible-hidden-note">{m.bible.hiddenNote}</p> : null}
+      {seriesOnly || entity.facts.some((row) => inheritedIds.has(row.id)) ? <p className="quiet bible-series-note">{m.bible.fromSeriesNote}</p> : null}
       <label className="bible-field bible-field-row bible-kind-field">
         <span className="bible-field-label">{m.bible.thisIsA}</span>
         <select value={kind} onChange={(event) => onKind(event.target.value as BibleKind)} aria-label={m.bible.thisIsA}>
@@ -1531,6 +1567,7 @@ function EntityOverlay({
           <LockedFact
             key={row.id}
             fact={row}
+            fromSeries={inheritedIds.has(row.id)}
             onSave={(next) => {
               const seriesValue = seriesCanonConflict(entity.entity_ref, row.predicate, next, seriesFacts);
               if (seriesValue) {
@@ -2269,6 +2306,7 @@ export function PendingFact({
 
 function LockedFact({
   fact,
+  fromSeries = false,
   onSave,
   onRetract,
   onToggleHidden,
@@ -2285,6 +2323,8 @@ function LockedFact({
     confidence?: "confirmed" | "unconfirmed" | undefined;
     claimed_by_label?: string | undefined;
   };
+  /** Comes from the series canon: shown, never edited, hidden or removed from here. */
+  fromSeries?: boolean;
   onSave: (value: string) => void;
   onRetract: () => void;
   onToggleHidden: () => void;
@@ -2312,6 +2352,16 @@ function LockedFact({
     if (!draft.trim()) return;
     onSave(draft);
     setEditing(false);
+  }
+
+  if (fromSeries) {
+    return (
+      <li className="locked-fact is-from-series">
+        <span className="pred">{m.bible.predicates[fact.predicate]}</span>
+        {fact.value}
+        <span className="bible-series-mark">{m.bible.fromSeries}</span>
+      </li>
+    );
   }
 
   if (!editing) {

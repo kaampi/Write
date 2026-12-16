@@ -178,10 +178,15 @@ export function seriesCanonConflict(
   return match.value;
 }
 
-export function mergeInheritedFacts(bookFacts: NarrativeFact[], seriesFacts: NarrativeFact[]): NarrativeFact[] {
-  if (seriesFacts.length === 0) return bookFacts;
+/** The series' locked facts a book inherits: all of them except those the book has its own locked value for (same card and predicate). */
+export function inheritedFactsFor(bookFacts: NarrativeFact[], seriesFacts: NarrativeFact[]): NarrativeFact[] {
+  if (seriesFacts.length === 0) return [];
   const overridden = new Set(lockedFacts(bookFacts).map((fact) => `${fact.entity_ref}\u0000${fact.predicate}`));
-  const inherited = lockedFacts(seriesFacts).filter((fact) => !overridden.has(`${fact.entity_ref}\u0000${fact.predicate}`));
+  return lockedFacts(seriesFacts).filter((fact) => !overridden.has(`${fact.entity_ref}\u0000${fact.predicate}`));
+}
+
+export function mergeInheritedFacts(bookFacts: NarrativeFact[], seriesFacts: NarrativeFact[]): NarrativeFact[] {
+  const inherited = inheritedFactsFor(bookFacts, seriesFacts);
   if (inherited.length === 0) return bookFacts;
   return [...bookFacts, ...inherited];
 }
