@@ -22,7 +22,7 @@ import {
 } from "./mascot";
 
 export function Home() {
-  const { summaries, listUnreadable, exportUnreadable, newBook, openBook, deleteBook, setBookSeries, updateShelfSettings, error, openHandbook } = useBookStore();
+  const { summaries, listUnreadable, exportUnreadable, newBook, openBook, deleteBook, setBookSeries, updateShelfSettings, error, openHandbook, interruptedBookId, dismissInterrupted } = useBookStore();
   const {
     summaries: seriesSummaries,
     listUnreadable: listUnreadableSeries,
@@ -214,6 +214,22 @@ export function Home() {
           seriesSummaries.length === 0 && unreadableCount === 0 && unreadableSeriesCount === 0 ? <p className="empty-shelf">{m.home.emptyShelf}</p> : null
         ) : filteredSummaries.length === 0 ? (
           <p className="empty-shelf">{m.home.noSearchResults}</p>
+        ) : null}
+
+        {interruptedBookId ? (
+          <div className="banner home-banner start-guard-notice" role="status">
+            <p>
+              {format(m.home.startGuard, {
+                title: summaries.find((item) => item.id === interruptedBookId)?.title ?? m.editor.untitled
+              })}
+            </p>
+            <button type="button" className="text-button" onClick={() => void openBook(interruptedBookId)}>
+              {m.home.startGuardOpen}
+            </button>
+            <button type="button" className="text-button" onClick={dismissInterrupted}>
+              {m.common.close}
+            </button>
+          </div>
         ) : null}
 
         <UnreadableRecordsNotice

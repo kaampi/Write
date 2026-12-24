@@ -1503,6 +1503,8 @@ export const en = {
     invalidAddress: "Use an HTTP or HTTPS app address without credentials."
   },
   home: {
+    startGuard: "Last time, kaampi Write did not finish starting while it opened “{title}”, so it was not opened this time. Your manuscript has not been changed.",
+    startGuardOpen: "Open it anyway",
     headline: "Write the prose.",
     truth: "The Story Bible holds truth.",
     lede: "A local manuscript tool where you decide.",

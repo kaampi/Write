@@ -64,6 +64,8 @@ export const nb: Messages = {
     invalidAddress: "Bruk en HTTP- eller HTTPS-adresse uten påloggingsinformasjon."
   },
   home: {
+    startGuard: "Forrige gang ble ikke kaampi Write ferdig med oppstarten da «{title}» ble åpnet, så den ble ikke åpnet nå. Manuset ditt er uendret.",
+    startGuardOpen: "Åpne likevel",
     headline: "Skriv prosaen.",
     truth: "Story Bible holder sanning.",
     lede: "Et lokalt manuskriptverktøy der du bestemmer.",

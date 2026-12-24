@@ -9,6 +9,16 @@ history before that — every incremental step, in detail — lives in
 `project_spec.md`'s changelog (in Swedish; it's the project's internal
 working log).
 
+## [1.0.332] - 2026-12-24
+
+### Added
+- Safe start. The app reopens the book you had open last. If a start never finished while opening that book (the app
+  stopped responding and had to be closed from outside), it no longer opens the same book by itself on the next start,
+  which would freeze it again every time and lock the author out of the whole app. Home is shown instead, with a note
+  that the manuscript has not been changed and an "Open it anyway" button. A marker in the device's local settings is
+  written before a book opens and removed once it has been open and responsive for four seconds (or the window closes
+  normally); nothing in the manuscript is read, changed or deleted by it.
+
 ## [1.0.331] - 2026-12-16
 
 ### Fixed

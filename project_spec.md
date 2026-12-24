@@ -11794,6 +11794,25 @@ v1.0.244 → v1.0.245.
 
 v1.0.245 → v1.0.246.
 
+**Ändringslogg v1.0.331 → v1.0.332 (2026-12-24): Säker start.** Testaren
+(sjukhusvistelse, därför sent svar): efter en uppdatering svarar appen inte på
+något vid start, ominstallation hjälper inte; boken ligger i en serie och fick
+uppgifter via "Import previous book". Jag kunde inte återskapa det (serie-bok som
+öppnas om vid start, och en med 400 importerade uppgifter i granskningskön,
+öppnas på ~0,2 s); orsaken är okänd. Eftersom appen alltid öppnar senaste boken
+blir författaren utlåst ur hela appen om just den boken får sidan att hänga.
+Åtgärd (skydd oavsett orsak): `bookStore/startupGuard.ts` skriver en markör i
+localStorage FÖRE en bok öppnas och tar bort den när boken varit öppen och
+responsiv i 4 s (eller fönstret stängs normalt, `pagehide`). Finns markören
+kvar vid nästa start öppnas boken inte automatiskt; Hem visar en notis ("blev
+aldrig klar … ditt manus är oförändrat") med "Öppna ändå". Fungerar även när
+sidan hänger helt, eftersom markören skrevs innan något kunde hänga. Boken
+läses, ändras och raderas inte av skyddet. Prov: enhetsprov för markören, e2e
+(avbruten start → Hem + notis → Öppna ändå; normal start lämnar ingen markör;
+mutationskontrollerat). Känd begränsning: en stängning under 4 s som inte
+skickar `pagehide` ger en falsk notis (ofarlig, "Öppna ändå" finns). Ej löst:
+själva låsningen hos testaren.
+
 **Ändringslogg v1.0.330 → v1.0.331 (2026-12-16): Ärvda serieuppgifter syns i
 bokens Story Bible.** Testaren: en ny bok i serien ("Series workspace → Books →
 + New book in this series") visade 0 låsta uppgifter och en tom Story Bible,

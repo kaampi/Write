@@ -42,6 +42,7 @@ import { useReviewActions } from "./bookStore/useReviewActions";
 import { useWritingActions } from "./bookStore/useWritingActions";
 import { useFacts } from "./bookStore/useFacts";
 import { useSurfaceNavigation } from "./bookStore/useSurfaceNavigation";
+import { clearOpening, interruptedOpening, markOpening, START_SETTLED_MS } from "./bookStore/startupGuard";
 import { LAST_BOOK_KEY, lastPositionKey, readLastPosition, replaceConfirmMessage, withViewTransition } from "./bookStore/helpers";
 
 /** Which sibling apps a manuscript is currently shared with — empty when it is private, or when that cannot be read (the plain question is then asked, as before). */
@@ -58,6 +59,8 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
   const seriesRepo = useMemo(() => new SeriesRepository(), []);
   const [summaries, setSummaries] = useState<BookSummary[]>([]);
   const [book, setBook] = useState<Book | null>(null);
+  /** The book the previous start did not finish opening (see bookStore/startupGuard.ts); shown on Home, not opened. */
+  const [interruptedBookId, setInterruptedBookId] = useState<string | null>(null);
   const {
     chapterId,
     setChapterIdState,
@@ -210,15 +213,36 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const last = localStorage.getItem(LAST_BOOK_KEY);
     if (!last) return;
+    // The previous start never finished while opening this very book: do not open it again by itself.
+    if (interruptedOpening() === last) {
+      clearOpening();
+      setInterruptedBookId(last);
+      return;
+    }
+    markOpening(last);
     void repo.get(last).then((loaded) => {
       const remembered = readLastPosition(loaded);
       setBook(loaded);
       setChapterIdState(remembered?.chapterId ?? sortedChapters(loaded)[0]?.id ?? null);
       setSurface(remembered?.surface ?? openingSurface(loaded));
     }).catch(() => {
+      clearOpening();
       localStorage.removeItem(LAST_BOOK_KEY);
     });
   }, [repo]);
+
+  // A book counts as opened once it has stayed on screen, responsive, for a few seconds (or the window closes normally).
+  const openBookId = book?.id;
+  useEffect(() => {
+    if (!openBookId) return;
+    const timer = window.setTimeout(() => clearOpening(), START_SETTLED_MS);
+    const onHide = () => clearOpening();
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, [openBookId]);
 
 
 
@@ -487,6 +511,8 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const loaded = await repo.get(id);
       const remembered = readLastPosition(loaded);
+      markOpening(id);
+      setInterruptedBookId(null);
       withViewTransition(() => {
         setBook(loaded);
         setChapterIdState(remembered?.chapterId ?? sortedChapters(loaded)[0]?.id ?? null);
@@ -994,6 +1020,8 @@ export function BookStoreProvider({ children }: { children: React.ReactNode }) {
     refresh,
     openBook,
     closeBook,
+    interruptedBookId,
+    dismissInterrupted: () => setInterruptedBookId(null),
     newBook,
     loadSampleManuscript,
     newLanguageVersion,

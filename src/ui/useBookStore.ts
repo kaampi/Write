@@ -104,6 +104,9 @@ export type BookStoreValue = {
   seriesMissing: boolean;
   refresh: () => Promise<void>;
   openBook: (id: string) => Promise<void>;
+  /** The book the previous start did not finish opening; Home offers to open it anyway. Null otherwise. */
+  interruptedBookId: string | null;
+  dismissInterrupted: () => void;
   closeBook: () => void;
   newBook: (title: string, seriesId?: string) => Promise<void>;
   /** "Load sample manuscript" (Files menu) — Arthur Conan Doyle's public-domain "The Hound of the Baskervilles", bundled as a static asset. */

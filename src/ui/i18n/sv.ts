@@ -64,6 +64,8 @@ export const sv: Messages = {
     invalidAddress: "Använd en HTTP- eller HTTPS-adress utan inloggningsuppgifter."
   },
   home: {
+    startGuard: "Förra gången blev kaampi Write aldrig klart med starten när ”{title}” öppnades, så den öppnades inte nu. Ditt manus är oförändrat.",
+    startGuardOpen: "Öppna ändå",
     headline: "Skriv prosan.",
     truth: "Story Bible håller sanning.",
     lede: "Ett lokalt manusverktyg där du bestämmer.",
